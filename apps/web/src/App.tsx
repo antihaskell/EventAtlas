@@ -1,6 +1,3 @@
-// import { HomeScreen } from "./screens/HomeScreen";
-// import { Navigation } from "./components/Navigation";
-// роутинг
 import { Routes, Route } from "react-router-dom";
 import { AuthLayout, MainLayout } from "./components/Layouts";
 
@@ -26,7 +23,16 @@ function App() {
         </Route>
 
         <Route element={<AuthLayout />}>
-          <Route index element={<SplashScreen />} />
+          <Route
+            index
+            element={
+              <SplashScreen
+                title="EventAtlas"
+                subtitle="Твой путь к незабываемым моментам"
+                version="0.0.1"
+              />
+            }
+          />
           <Route path={"/onboarding"} element={<OnboardingScreen />} />
           <Route path={"/welcome"} element={<WelcomeScreen />} />
           <Route path={"/login"} element={<LoginScreen />} />

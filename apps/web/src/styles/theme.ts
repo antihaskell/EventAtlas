@@ -16,4 +16,9 @@ export const theme = {
     appWidth: "390px",
     bottomNavHeight: "76px",
   },
+  btnSizes: {
+    sm: "34px",
+    md: "50px",
+    lg: "96px",
+  }
 };
