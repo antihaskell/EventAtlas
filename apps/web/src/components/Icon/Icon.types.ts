@@ -1,14 +1,14 @@
 import type { ReactNode } from "react";
-import { type theme } from "../../styles/theme";
+import type { AppTheme } from "../../styles/theme";
 
-export type IconVariant = "primary" | "surface";
-export type IconSize = keyof typeof theme.btnSizes;
+export type IconVariant = "primary" | "surface" | "soft";
+export type IconSize = keyof AppTheme["iconSizes"];
 
 export type IconStyleProps = {
-    variant?: IconVariant;
-    size?: IconSize;
-}
+  $variant?: IconVariant;
+  $size?: IconSize;
+};
 
 export type IconProps = IconStyleProps & {
-    svg: ReactNode;
+  svg: ReactNode;
 };

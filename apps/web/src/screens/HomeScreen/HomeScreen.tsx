@@ -20,7 +20,7 @@ const ScreenHeaderInner = styled.div`
 
 const MapContainer = styled.div`
   height: 450px;
-  width: 100vw;
+  width: 100%;
 `;
 
 const LogoWrapper = styled.span`
@@ -150,7 +150,16 @@ export function HomeScreen() {
         <h2>Карта событий</h2>
         <p>Найдено событий: 1</p>
         <MapContainer>
-          <MapWidget variant="positron" />
+          <MapWidget
+            variant="positron"
+            events={[
+              {
+                id: 1,
+                iconUrl: "/icons/logo_inverted.svg",
+                coords: { latitude: 55.810254, longitude: 37.498375 },
+              },
+            ]}
+          />
         </MapContainer>
         <section aria-label="Ближайшее событие">
           <EventCard />

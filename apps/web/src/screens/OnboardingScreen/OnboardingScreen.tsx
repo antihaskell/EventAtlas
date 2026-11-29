@@ -1,45 +1,51 @@
 import styled from "styled-components";
+import { ScreenTitle } from "../../components/ScreenTitle";
 import { ButtonLink } from "../../components/Button";
+import { Icon } from "../../components/Icon";
+import { type OnboardingScreenProps } from "./OnboardingScreen.types";
+import { List } from "../../components/List";
+const Actions = styled.footer``;
 
-const Actions = styled.footer`
-  max-width: ${({ theme }) => theme.sizes.appWidth};
-`;
+// icons
+import OnboardingIcon from "../../assets/icons/logo.svg?react";
+import ListRecomendationsLogo from "../../assets/icons/clocks.svg?react";
+import ListEventMapLogo from "../../assets/icons/marker.svg?react";
+import ListTicketBuyLogo from "../../assets/icons/case.svg?react";
 
-export function OnboardingScreen() {
+const dataTest = [
+  {
+    icon: <ListRecomendationsLogo />,
+    title: "Персональные рекомендации",
+    text: "Подбираем события по вашим интересам, локации и удобному времени.",
+  },
+  {
+    icon: <ListEventMapLogo />,
+    title: "Карта событий",
+    text: "Находите концерты, выставки, фестивали, конференции и многое другое рядом с вами в пару касаний",
+  },
+  {
+    icon: <ListTicketBuyLogo />,
+    title: "Простая покупка билетов",
+    text: "Бронируйте и оплачивайте билеты быстро, без сложных шагов и лишних форм.",
+  },
+];
+
+export function OnboardingScreen({ headings }: OnboardingScreenProps) {
   return (
     <>
-      <header>
+      <div>
         <div>
-          <h1>Добро пожаловать!</h1>
-          <p>
-            EventAtlas поможет вам открыть мир незабываемых событий в вашем
-            городе
-          </p>
+          {/* <Icon $size="lg" $variant="primary" svg={<OnboardingIcon />} /> */}
+          <ScreenTitle
+            icon={<OnboardingIcon />}
+            title={headings.title}
+            subtitle={headings.subtitle}
+            $align="center"
+          />
         </div>
-      </header>
+      </div>
 
-      <ul>
-        <li>
-          <h2>Персональные рекомендации</h2>
-          <p>
-            Подбираем события по вашим интересам, локации и удобному времени.
-          </p>
-        </li>
-        <li>
-          <h2>Карта событий</h2>
-          <p>
-            Находите концерты, выставки, фестивали, конференции и многое другое
-            рядом с вами в пару касаний
-          </p>
-        </li>
-        <li>
-          <h2>Простая покупка билетов</h2>
-          <p>
-            Бронируйте и оплачивайте билеты быстро, без сложных шагов и лишних
-            форм.
-          </p>
-        </li>
-      </ul>
+      <List data={dataTest} />
 
       <Actions>
         <ButtonLink to="/welcome" size="lg" fullWidth>

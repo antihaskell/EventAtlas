@@ -1,5 +1,4 @@
 import styled from "styled-components";
-import { theme } from "../../styles/theme";
 
 export const SplashWrapper = styled.div`
   display: flex;
@@ -7,15 +6,15 @@ export const SplashWrapper = styled.div`
   flex-direction: column;
   justify-content: center;
 
-  height: 100vh;
-  width: 100vw;
+  min-height: 100svh;
+  width: 100%;
 
   margin: 0;
 
-  background-color: ${theme.colors.primary};
+  background-color: ${({theme}) => theme.colors.primary};
 
   text-align: center;
-  color: ${theme.colors.surface};
+  color: ${({theme}) => theme.colors.surface};
 `;
 
 export const SplashInner = styled.div`
@@ -23,7 +22,7 @@ export const SplashInner = styled.div`
 `;
 
 export const DescriptionInner = styled.div`
-  margin-top: 33px;
+  // margin-top: 33px;
   margin-bottom: 66px;
 `;
 

@@ -1,31 +1,29 @@
 import { useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 
+import { ScreenTitle } from "../../components/ScreenTitle";
 import {
   SplashInner,
   SplashWrapper,
   SplashFooter,
-  DescriptionInner,
-  SplashTitle,
-  SplashDescription,
 } from "./SplashScreen.styles";
 
-import { Icon } from "../../components/Icon/Icon";
-import EventAtlasIcon from "../../assets/icons/logo.svg?react";
+import Logo from "../../assets/icons/logo.svg?react";
 
-type SplashScreenProps = {
-  title: string;
-  subtitle: string;
-  version?: string;
-};
+import { type SplashScreenProps } from "./SplashScreen.types";
 
-export function SplashScreen({ title, subtitle, version }: SplashScreenProps) {
+export function SplashScreen({
+  icon,
+  title,
+  subtitle,
+  version,
+}: SplashScreenProps) {
   const navigate = useNavigate();
 
   useEffect(() => {
     const timer = setTimeout(
       () => navigate("/onboarding", { replace: true }),
-      1800
+      3600
     );
     return () => clearTimeout(timer);
   }, [navigate]);
@@ -33,11 +31,14 @@ export function SplashScreen({ title, subtitle, version }: SplashScreenProps) {
   return (
     <SplashWrapper>
       <SplashInner>
-        <Icon size={"lg"} variant={"surface"} svg={<EventAtlasIcon />} />
-        <DescriptionInner>
-          <SplashTitle>{title}</SplashTitle>
-          <SplashDescription>{subtitle}</SplashDescription>
-        </DescriptionInner>
+        <ScreenTitle
+          $align="center"
+          $iconSize="lg"
+          $iconVariant="surface"
+          icon={<Logo />}
+          title={title}
+          subtitle={subtitle}
+        />
         <p>Загрузка...</p>
         <SplashFooter>Версия {version}</SplashFooter>
       </SplashInner>

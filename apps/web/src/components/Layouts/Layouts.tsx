@@ -1,21 +1,43 @@
 import { Outlet } from "react-router-dom";
 import { Navigation } from "../Navigation";
+import styled from "styled-components";
+import { PageContainer } from "../PageContainer";
 
-export function MainLayout() {
+type LayoutProps = {
+  centered?: boolean;
+};
+
+const LayoutShell = styled.div`
+  min-height: 100svh;
+  display: flex;
+  flex-direction: column;
+`;
+
+export function MainLayout({ centered = false }: LayoutProps) {
   return (
-    <>
-      <main>
+    <LayoutShell>
+      <PageContainer centered={centered}>
         <Outlet />
-      </main>
+      </PageContainer>
       <Navigation />
-    </>
+    </LayoutShell>
   );
 }
 
-export function AuthLayout() {
+export function AuthLayout({ centered = false }: LayoutProps) {
   return (
-    <main>
+    <LayoutShell>
+      <PageContainer centered={centered} variant="narrow">
+        <Outlet />
+      </PageContainer>
+    </LayoutShell>
+  );
+}
+
+export function SplashLayout() {
+  return (
+    <>
       <Outlet />
-    </main>
+    </>
   );
 }
