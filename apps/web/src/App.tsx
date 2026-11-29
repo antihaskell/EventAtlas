@@ -1,11 +1,7 @@
 import { useState } from "react";
 
 import { Routes, Route } from "react-router-dom";
-import {
-  AuthLayout,
-  MainLayout,
-  SplashLayout,
-} from "./components/Layouts";
+import { AuthLayout, MainLayout, SplashLayout } from "./components/Layouts";
 
 import { SplashScreen } from "./screens/SplashScreen";
 import { OnboardingScreen } from "./screens/OnboardingScreen";
@@ -47,9 +43,6 @@ function App() {
             }
           />
           <Route path={"/welcome"} element={<WelcomeScreen />} />
-        </Route>
-
-        <Route element={<AuthLayout />}>
           <Route path={"/login"} element={<LoginScreen />} />
           <Route path={"/register"} element={<RegisterScreen />} />
         </Route>
