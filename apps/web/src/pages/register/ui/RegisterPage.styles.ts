@@ -1,0 +1,57 @@
+import styled from "styled-components";
+
+export const Actions = styled.div`
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-width: ${({ theme }) => theme.sizes.appWidth};
+`;
+
+export const AccountTypes = styled.div<{ $active: "user" | "organizer" }>`
+  position: relative;
+  display: flex;
+  justify-content: space-around;
+  gap: 12px;
+  padding: 4px;
+  background-color: #f2f3f7;
+  border-radius: 24px;
+
+  &::before {
+    content: "";
+    position: absolute;
+    top: 4px;
+    left: 4px;
+    width: calc(50% - 10px);
+    height: calc(100% - 8px);
+    background-color: #ffffff;
+    border-radius: 20px;
+    pointer-events: none;
+    transition: transform 0.25s ease;
+    transform: translateX(
+      ${({ $active }) => ($active === "organizer" ? "calc(100% + 12px)" : "0")}
+    );
+  }
+`;
+
+export const SwitchButton = styled.label`
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 12px 16px;
+  cursor: pointer;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+
+  input[type="radio"] {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+    -webkit-appearance: none;
+    appearance: none;
+    outline: none;
+    border: 0;
+    margin: 0;
+  }
+`;

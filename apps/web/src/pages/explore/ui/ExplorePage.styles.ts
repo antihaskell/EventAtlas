@@ -1,0 +1,35 @@
+import styled from "styled-components";
+
+export const ScreenHeader = styled.header`
+  background-color: #ffffff;
+  padding: 5px 10px;
+`;
+
+export const ScreenHeaderInner = styled.div`
+  display: flex;
+  align-items: center;
+  gap: 10px;
+
+  & > :last-child {
+    margin-left: auto;
+  }
+`;
+
+export const MapContainer = styled.div`
+  height: 450px;
+  width: 100%;
+`;
+
+export const LogoWrapper = styled.span`
+  background-color: #5247f5;
+  display: inline-block;
+  padding: 7px;
+  border-radius: 11px;
+  width: 34px;
+  height: 34px;
+  text-align: center;
+`;
+
+export const TextWrapper = styled.h1`
+  font-size: 18px;
+`;
