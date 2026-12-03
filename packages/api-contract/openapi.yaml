@@ -1,0 +1,2862 @@
+# Machine-readable contract for the Go API and web/Capacitor clients.
+openapi: "3.1.1"
+info:
+  title: "EventAtlas MVP P1"
+  version: "1.0.0"
+  description: "REST/JSON контракт для веба и Capacitor. Названия полей — snake_case, дата и время — RFC 3339, цена — в копейках. Защищённые запросы используют cookie или Bearer. Политика ошибок, доступ и переходы описаны в docs/P1_DB_API.md."
+servers:
+  - url: "/api/v1"
+security:
+  - WebSession: []
+  - CapacitorSession: []
+tags:
+  - name: "Аккаунт"
+    description: "Создание аккаунта, вход, восстановление, сессии и профиль участника."
+  - name: "Справочники"
+    description: "Значения для фильтров каталога и формы мероприятия."
+  - name: "Каталог"
+    description: "Публичный список, точки на карте, карточка и обложка."
+  - name: "Участие"
+    description: "Бесплатная запись и просмотр или отмена своих подтверждений."
+  - name: "Уведомления"
+    description: "Личные уведомления об изменениях мероприятия."
+  - name: "Организаторы"
+    description: "Заявка и проверка организатора, сохранённые площадки и обложки."
+  - name: "Мероприятия организатора"
+    description: "Черновики, публикация, изменения, отмена и восстановление видимости."
+paths:
+  "/auth/registration/start":
+    post:
+      tags: ["Аккаунт"]
+      operationId: startRegistration
+      summary: "Запросить код подтверждения почты"
+      description: "Ответ одинаков для свободного и занятого адреса. Повторная отправка отзывает ранее выданный код."
+      security: []
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema:
+              "$ref": "#/components/schemas/EmailInput"
+      responses:
+        "204":
+          description: "Успешно, без тела."
+        "400":
+          "$ref": "#/components/responses/BadRequest"
+        "422":
+          "$ref": "#/components/responses/Unprocessable"
+        "429":
+          "$ref": "#/components/responses/TooManyRequests"
+        "503":
+          "$ref": "#/components/responses/Unavailable"
+        default:
+          "$ref": "#/components/responses/Unexpected"
+  "/auth/registration/verify":
+    post:
+      tags: ["Аккаунт"]
+      operationId: verifyRegistration
+      summary: "Подтвердить код регистрации"
+      description: "Успешная проверка выдаёт одноразовое разрешение на установку пароля."
+      security: []
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema:
+              "$ref": "#/components/schemas/CodeInput"
+      responses:
+        "200":
+          description: "Успешно."
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/AuthGrant"
+        "400":
+          "$ref": "#/components/responses/BadRequest"
+        "422":
+          "$ref": "#/components/responses/Unprocessable"
+        "429":
+          "$ref": "#/components/responses/TooManyRequests"
+        "503":
+          "$ref": "#/components/responses/Unavailable"
+        default:
+          "$ref": "#/components/responses/Unexpected"
+  "/auth/registration/complete":
+    post:
+      tags: ["Аккаунт"]
+      operationId: completeRegistration
+      summary: "Создать аккаунт"
+      description: "Атомарно создать подтверждённый аккаунт и пароль. Для сессии затем вызвать login. Профили создаются отдельно."
+      security: []
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema:
+              "$ref": "#/components/schemas/CompleteAuthInput"
+      responses:
+        "201":
+          description: "Успешно."
+        "400":
+          "$ref": "#/components/responses/BadRequest"
+        "409":
+          "$ref": "#/components/responses/Conflict"
+        "422":
+          "$ref": "#/components/responses/Unprocessable"
+        "429":
+          "$ref": "#/components/responses/TooManyRequests"
+        "503":
+          "$ref": "#/components/responses/Unavailable"
+        default:
+          "$ref": "#/components/responses/Unexpected"
+  "/auth/login":
+    post:
+      tags: ["Аккаунт"]
+      operationId: login
+      summary: "Войти"
+      description: "Для web вернуть HttpOnly-cookie `eventatlas_session`. Для capacitor вернуть `session_token` для Authorization: Bearer. В обоих случаях HTTP-ответ не кешируется."
+      security: []
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema:
+              "$ref": "#/components/schemas/LoginInput"
+      responses:
+        "200":
+          description: "Успешно."
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/LoginResponse"
+          headers:
+            Set-Cookie:
+              description: "Для web. Secure, HttpOnly, SameSite=Lax, Path=/api/v1."
+              schema:
+                type: string
+            Cache-Control:
+              schema:
+                type: string
+                example: no-store
+        "400":
+          "$ref": "#/components/responses/BadRequest"
+        "401":
+          "$ref": "#/components/responses/Unauthorized"
+        "422":
+          "$ref": "#/components/responses/Unprocessable"
+        "429":
+          "$ref": "#/components/responses/TooManyRequests"
+        "503":
+          "$ref": "#/components/responses/Unavailable"
+        default:
+          "$ref": "#/components/responses/Unexpected"
+  "/auth/password/reset/start":
+    post:
+      tags: ["Аккаунт"]
+      operationId: startPasswordReset
+      summary: "Запросить восстановление"
+      description: "Ответ одинаков для существующего и неизвестного email."
+      security: []
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema:
+              "$ref": "#/components/schemas/EmailInput"
+      responses:
+        "204":
+          description: "Успешно, без тела."
+        "400":
+          "$ref": "#/components/responses/BadRequest"
+        "422":
+          "$ref": "#/components/responses/Unprocessable"
+        "429":
+          "$ref": "#/components/responses/TooManyRequests"
+        "503":
+          "$ref": "#/components/responses/Unavailable"
+        default:
+          "$ref": "#/components/responses/Unexpected"
+  "/auth/password/reset/verify":
+    post:
+      tags: ["Аккаунт"]
+      operationId: verifyPasswordReset
+      summary: "Проверить код восстановления"
+      description: "Возвращает одноразовое разрешение сбросить пароль."
+      security: []
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema:
+              "$ref": "#/components/schemas/CodeInput"
+      responses:
+        "200":
+          description: "Успешно."
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/AuthGrant"
+        "400":
+          "$ref": "#/components/responses/BadRequest"
+        "422":
+          "$ref": "#/components/responses/Unprocessable"
+        "429":
+          "$ref": "#/components/responses/TooManyRequests"
+        "503":
+          "$ref": "#/components/responses/Unavailable"
+        default:
+          "$ref": "#/components/responses/Unexpected"
+  "/auth/password/reset/complete":
+    post:
+      tags: ["Аккаунт"]
+      operationId: completePasswordReset
+      summary: "Заменить пароль"
+      description: "Заменяет пароль и отзывает все предыдущие сессии в одной транзакции."
+      security: []
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema:
+              "$ref": "#/components/schemas/CompleteAuthInput"
+      responses:
+        "204":
+          description: "Успешно, без тела."
+        "400":
+          "$ref": "#/components/responses/BadRequest"
+        "422":
+          "$ref": "#/components/responses/Unprocessable"
+        "429":
+          "$ref": "#/components/responses/TooManyRequests"
+        "503":
+          "$ref": "#/components/responses/Unavailable"
+        default:
+          "$ref": "#/components/responses/Unexpected"
+  "/auth/logout":
+    post:
+      tags: ["Аккаунт"]
+      operationId: logout
+      summary: "Завершить текущую сессию"
+      description: "Отзывает секрет текущей сессии. Для веба также очищается cookie."
+      responses:
+        "204":
+          description: "Успешно, без тела."
+        "401":
+          "$ref": "#/components/responses/Unauthorized"
+        "403":
+          "$ref": "#/components/responses/Forbidden"
+        default:
+          "$ref": "#/components/responses/Unexpected"
+  "/auth/logout-all":
+    post:
+      tags: ["Аккаунт"]
+      operationId: logoutAll
+      summary: "Завершить все сессии"
+      description: "Отзывает все сессии текущего аккаунта, включая текущую."
+      responses:
+        "204":
+          description: "Успешно, без тела."
+        "401":
+          "$ref": "#/components/responses/Unauthorized"
+        "403":
+          "$ref": "#/components/responses/Forbidden"
+        default:
+          "$ref": "#/components/responses/Unexpected"
+  "/me":
+    get:
+      tags: ["Аккаунт"]
+      operationId: getMe
+      summary: "Получить свой аккаунт"
+      description: "Возвращает независимые профили. Если профиля ещё нет, соответствующее поле равно null."
+      responses:
+        "200":
+          description: "Успешно."
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/Me"
+        "401":
+          "$ref": "#/components/responses/Unauthorized"
+        default:
+          "$ref": "#/components/responses/Unexpected"
+  "/me/participant":
+    put:
+      tags: ["Аккаунт"]
+      operationId: saveParticipant
+      summary: "Создать или изменить профиль участника"
+      description: "Повторный запрос обновляет тот же профиль; ответ содержит его постоянный ID."
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema:
+              "$ref": "#/components/schemas/ParticipantInput"
+      responses:
+        "200":
+          description: "Успешно."
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/Participant"
+        "400":
+          "$ref": "#/components/responses/BadRequest"
+        "401":
+          "$ref": "#/components/responses/Unauthorized"
+        "403":
+          "$ref": "#/components/responses/Forbidden"
+        "422":
+          "$ref": "#/components/responses/Unprocessable"
+        default:
+          "$ref": "#/components/responses/Unexpected"
+  "/categories":
+    get:
+      tags: ["Справочники"]
+      operationId: listCategories
+      summary: "Список категорий"
+      description: "Возвращает категории, доступные для выбора."
+      security: []
+      responses:
+        "200":
+          description: "Успешно."
+          content:
+            "application/json":
+              schema:
+                type: array
+                items:
+                  "$ref": "#/components/schemas/Category"
+        default:
+          "$ref": "#/components/responses/Unexpected"
+  "/locations/cities":
+    get:
+      tags: ["Справочники"]
+      operationId: listCities
+      summary: "Список городов"
+      description: "Справочник городов с часовыми поясами."
+      security: []
+      responses:
+        "200":
+          description: "Успешно."
+          content:
+            "application/json":
+              schema:
+                type: array
+                items:
+                  "$ref": "#/components/schemas/City"
+        default:
+          "$ref": "#/components/responses/Unexpected"
+  "/locations/cities/{city_id}/districts":
+    parameters:
+      - name: city_id
+        in: path
+        required: true
+        description: "Город."
+        schema:
+          "$ref": "#/components/schemas/Uuid"
+    get:
+      tags: ["Справочники"]
+      operationId: listDistricts
+      summary: "Районы города"
+      description: "Возвращает идентификаторы для поиска по району."
+      security: []
+      responses:
+        "200":
+          description: "Успешно."
+          content:
+            "application/json":
+              schema:
+                type: array
+                items:
+                  "$ref": "#/components/schemas/District"
+        "404":
+          "$ref": "#/components/responses/NotFound"
+        "422":
+          "$ref": "#/components/responses/Unprocessable"
+        default:
+          "$ref": "#/components/responses/Unexpected"
+  "/locations/cities/{city_id}/metro-stations":
+    parameters:
+      - name: city_id
+        in: path
+        required: true
+        description: "Город."
+        schema:
+          "$ref": "#/components/schemas/Uuid"
+    get:
+      tags: ["Справочники"]
+      operationId: listMetroStations
+      summary: "Станции метро города"
+      description: "Линия приходит отдельно для различения одноимённых станций."
+      security: []
+      responses:
+        "200":
+          description: "Успешно."
+          content:
+            "application/json":
+              schema:
+                type: array
+                items:
+                  "$ref": "#/components/schemas/MetroStation"
+        "404":
+          "$ref": "#/components/responses/NotFound"
+        "422":
+          "$ref": "#/components/responses/Unprocessable"
+        default:
+          "$ref": "#/components/responses/Unexpected"
+  "/events":
+    get:
+      tags: ["Каталог"]
+      operationId: listEvents
+      summary: "Список мероприятий"
+      description: "Только видимые опубликованные события с `ends_at > now()`. Сортировка `starts_at, id`. Фильтры объединяются по И. Событие входит в дату при пересечении интервалов."
+      security: []
+      parameters:
+        - "$ref": "#/components/parameters/Search"
+        - "$ref": "#/components/parameters/From"
+        - "$ref": "#/components/parameters/To"
+        - "$ref": "#/components/parameters/Categories"
+        - "$ref": "#/components/parameters/PriceMode"
+        - "$ref": "#/components/parameters/MinPrice"
+        - "$ref": "#/components/parameters/MaxPrice"
+        - "$ref": "#/components/parameters/CityId"
+        - "$ref": "#/components/parameters/DistrictId"
+        - "$ref": "#/components/parameters/MetroStationId"
+        - "$ref": "#/components/parameters/Longitude"
+        - "$ref": "#/components/parameters/Latitude"
+        - "$ref": "#/components/parameters/Radius"
+        - "$ref": "#/components/parameters/CatalogLimit"
+        - "$ref": "#/components/parameters/Cursor"
+      responses:
+        "200":
+          description: "Успешно."
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/EventPage"
+              example:
+                items:
+                  - id: "39000000-0000-4000-8000-000000000001"
+                    title: "Открытая экскурсия по мастерской"
+                    category_id: "39000000-0000-4000-8000-000000000002"
+                    starts_at: "2027-01-16T12:00:00Z"
+                    ends_at: "2027-01-16T14:00:00Z"
+                    timezone: Europe/Moscow
+                    place:
+                      city_id: "39000000-0000-4000-8000-000000000003"
+                      name: "Городская мастерская"
+                      address: "Москва, ул. Примерная, 10"
+                      location:
+                        type: Point
+                        coordinates: [37.6176,55.7558]
+                    price:
+                      amount_minor: 0
+                      currency: RUB
+                      kind: fixed
+                    cover_url: null
+                    distance_m: null
+                    participation_mode: free_registration
+                next_cursor: null
+        "422":
+          "$ref": "#/components/responses/Unprocessable"
+        default:
+          "$ref": "#/components/responses/Unexpected"
+      x-error-codes: ["validation_failed","invalid_cursor"]
+  "/events/map":
+    get:
+      tags: ["Каталог"]
+      operationId: getEventMap
+      summary: "Мероприятия в области карты"
+      description: "Те же фильтры, ограниченные bbox. При совпадении более 500 карточек возвращает пустой features и overflow=true. Увеличьте масштаб или сузьте фильтры; кластеризацию полученных точек выполняет MapLibre."
+      security: []
+      parameters:
+        - name: bbox
+          in: query
+          required: true
+          description: "Запад, юг, восток, север. Все четыре числа обязательны. Прямоугольник без пересечения антимеридиана."
+          schema:
+            type: string
+            example: "37.40,55.60,37.85,55.92"
+        - "$ref": "#/components/parameters/Search"
+        - "$ref": "#/components/parameters/From"
+        - "$ref": "#/components/parameters/To"
+        - "$ref": "#/components/parameters/Categories"
+        - "$ref": "#/components/parameters/PriceMode"
+        - "$ref": "#/components/parameters/MinPrice"
+        - "$ref": "#/components/parameters/MaxPrice"
+        - "$ref": "#/components/parameters/CityId"
+        - "$ref": "#/components/parameters/DistrictId"
+        - "$ref": "#/components/parameters/MetroStationId"
+        - "$ref": "#/components/parameters/Longitude"
+        - "$ref": "#/components/parameters/Latitude"
+        - "$ref": "#/components/parameters/Radius"
+      responses:
+        "200":
+          description: "Успешно."
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/EventMap"
+              examples:
+                points:
+                  value:
+                    type: FeatureCollection
+                    features:
+                      - type: Feature
+                        id: "39000000-0000-4000-8000-000000000001"
+                        geometry:
+                          type: Point
+                          coordinates: [37.6176,55.7558]
+                        properties:
+                          id: "39000000-0000-4000-8000-000000000001"
+                          title: "Открытая экскурсия по мастерской"
+                          category_id: "39000000-0000-4000-8000-000000000002"
+                          starts_at: "2027-01-16T12:00:00Z"
+                          price:
+                            amount_minor: 0
+                            currency: RUB
+                            kind: fixed
+                          distance_m: null
+                    overflow: false
+                overflow:
+                  value:
+                    type: FeatureCollection
+                    features: []
+                    overflow: true
+        "422":
+          "$ref": "#/components/responses/Unprocessable"
+        default:
+          "$ref": "#/components/responses/Unexpected"
+  "/events/{event_id}":
+    parameters:
+      - name: event_id
+        in: path
+        required: true
+        description: "Идентификатор мероприятия."
+        schema:
+          "$ref": "#/components/schemas/Uuid"
+    get:
+      tags: ["Каталог"]
+      operationId: getEvent
+      summary: "Публичная карточка мероприятия"
+      description: "Видимые завершённые или отменённые карточки сохраняются по прямой ссылке. Возвращает 404 для черновика или скрытой записи. distance_m здесь равен null."
+      security: []
+      responses:
+        "200":
+          description: "Успешно."
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/EventDetail"
+              example:
+                id: "39000000-0000-4000-8000-000000000001"
+                title: "Открытая экскурсия по мастерской"
+                category_id: "39000000-0000-4000-8000-000000000002"
+                starts_at: "2027-01-16T12:00:00Z"
+                ends_at: "2027-01-16T14:00:00Z"
+                timezone: Europe/Moscow
+                place:
+                  city_id: "39000000-0000-4000-8000-000000000003"
+                  name: "Городская мастерская"
+                  address: "Москва, ул. Примерная, 10"
+                  location:
+                    type: Point
+                    coordinates: [37.6176,55.7558]
+                price:
+                  amount_minor: 0
+                  currency: RUB
+                  kind: fixed
+                cover_url: null
+                distance_m: null
+                participation_mode: free_registration
+                status: published
+                organizer:
+                  id: "39000000-0000-4000-8000-000000000004"
+                  public_name: "Городские экскурсии"
+                description: "Знакомство с мастерской и короткий практикум."
+                program: null
+                participation:
+                  mode: free_registration
+                  capacity: 20
+                  registration_opens_at: "2026-12-01T12:00:00Z"
+                  registration_closes_at: "2027-01-16T12:00:00Z"
+                  registration_state: open
+        "404":
+          "$ref": "#/components/responses/NotFound"
+        "422":
+          "$ref": "#/components/responses/Unprocessable"
+        default:
+          "$ref": "#/components/responses/Unexpected"
+  "/events/{event_id}/cover":
+    parameters:
+      - name: event_id
+        in: path
+        required: true
+        description: "Идентификатор мероприятия."
+        schema:
+          "$ref": "#/components/schemas/Uuid"
+    get:
+      tags: ["Каталог"]
+      operationId: getEventCover
+      summary: "Прочитать обложку мероприятия"
+      description: "Защита видимости та же, что у карточки. При отсутствии обложки вернуть 404. Бессрочных публичных URLs файлов нет."
+      security: []
+      responses:
+        "200":
+          description: "Успешно."
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                example: no-store
+          content:
+            "image/jpeg": {}
+            "image/png": {}
+            "image/webp": {}
+        "404":
+          "$ref": "#/components/responses/NotFound"
+        "422":
+          "$ref": "#/components/responses/Unprocessable"
+        default:
+          "$ref": "#/components/responses/Unexpected"
+  "/events/{event_id}/registrations":
+    parameters:
+      - name: event_id
+        in: path
+        required: true
+        description: "Идентификатор мероприятия."
+        schema:
+          "$ref": "#/components/schemas/Uuid"
+    post:
+      tags: ["Участие"]
+      operationId: registerForEvent
+      summary: "Записаться на мероприятие"
+      description: "Требуется профиль участника и UUID в Idempotency-Key. Ответ 201 при новой записи, 200 при возвращении существующей. Сохранённый повтор сохраняет исходный HTTP-статус."
+      parameters:
+        - "$ref": "#/components/parameters/IdempotencyKey"
+      responses:
+        "200":
+          description: "Существующая подтверждённая запись или её сохранённый повтор."
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/Registration"
+              example:
+                id: "39000000-0000-4000-8000-000000000005"
+                event_id: "39000000-0000-4000-8000-000000000001"
+                status: confirmed
+                confirmed_at: "2026-12-01T15:00:00Z"
+                cancelled_at: null
+                cancel_reason: null
+        "201":
+          description: "Новая подтверждённая запись или сохранённый ответ на её создание."
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/Registration"
+              example:
+                id: "39000000-0000-4000-8000-000000000005"
+                event_id: "39000000-0000-4000-8000-000000000001"
+                status: confirmed
+                confirmed_at: "2026-12-01T15:00:00Z"
+                cancelled_at: null
+                cancel_reason: null
+        "401":
+          "$ref": "#/components/responses/Unauthorized"
+        "403":
+          "$ref": "#/components/responses/Forbidden"
+        "404":
+          "$ref": "#/components/responses/NotFound"
+        "409":
+          description: "Запись закрылась, места закончились или ключ занят другой операцией регистрации."
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/Problem"
+              examples:
+                full:
+                  value:
+                    code: event_full
+                    message: "Свободных мест больше нет."
+                    request_id: "39000000-0000-4000-8000-000000000006"
+                closed:
+                  value:
+                    code: registration_closed
+                    message: "Запись на мероприятие закрыта."
+                    request_id: "39000000-0000-4000-8000-000000000007"
+        "422":
+          "$ref": "#/components/responses/Unprocessable"
+        default:
+          "$ref": "#/components/responses/Unexpected"
+      x-error-codes: ["registration_closed","event_full","idempotency_key_conflict","participant_profile_required","not_found"]
+  "/me/registrations":
+    get:
+      tags: ["Участие"]
+      operationId: listMyRegistrations
+      summary: "Мои регистрации"
+      description: "Сортировка по confirmed_at убыванию, затем id. Если карточка скрыта, в записи event_id=null."
+      parameters:
+        - name: limit
+          in: query
+          required: false
+          description: "Количество записей."
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 20
+        - name: cursor
+          in: query
+          required: false
+          description: "Непрозрачный курсор из предыдущей страницы."
+          schema:
+            type: string
+            maxLength: 1024
+      responses:
+        "200":
+          description: "Успешно."
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/RegistrationPage"
+        "401":
+          "$ref": "#/components/responses/Unauthorized"
+        "403":
+          "$ref": "#/components/responses/Forbidden"
+        "422":
+          "$ref": "#/components/responses/Unprocessable"
+        default:
+          "$ref": "#/components/responses/Unexpected"
+  "/me/registrations/{registration_id}":
+    parameters:
+      - name: registration_id
+        in: path
+        required: true
+        description: "Идентификатор записи."
+        schema:
+          "$ref": "#/components/schemas/Uuid"
+    get:
+      tags: ["Участие"]
+      operationId: getMyRegistration
+      summary: "Прочитать своё подтверждение"
+      description: "Скрытое событие не раскрывает event_id. Чужая регистрация возвращает 404."
+      responses:
+        "200":
+          description: "Успешно."
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/Registration"
+        "401":
+          "$ref": "#/components/responses/Unauthorized"
+        "403":
+          "$ref": "#/components/responses/Forbidden"
+        "404":
+          "$ref": "#/components/responses/NotFound"
+        "422":
+          "$ref": "#/components/responses/Unprocessable"
+        default:
+          "$ref": "#/components/responses/Unexpected"
+  "/me/registrations/{registration_id}/cancel":
+    parameters:
+      - name: registration_id
+        in: path
+        required: true
+        description: "Идентификатор записи."
+        schema:
+          "$ref": "#/components/schemas/Uuid"
+    post:
+      tags: ["Участие"]
+      operationId: cancelMyRegistration
+      summary: "Отменить свою запись"
+      description: "До начала события можно снять подтверждение даже при временной блокировке. Отменённая запись возвращается повторно без изменения."
+      parameters:
+        - "$ref": "#/components/parameters/IdempotencyKey"
+      responses:
+        "200":
+          description: "Успешно."
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/Registration"
+        "401":
+          "$ref": "#/components/responses/Unauthorized"
+        "403":
+          "$ref": "#/components/responses/Forbidden"
+        "404":
+          "$ref": "#/components/responses/NotFound"
+        "409":
+          "$ref": "#/components/responses/Conflict"
+        "422":
+          "$ref": "#/components/responses/Unprocessable"
+        default:
+          "$ref": "#/components/responses/Unexpected"
+      x-error-codes: ["cancellation_closed","idempotency_key_conflict","not_found"]
+  "/me/notifications":
+    get:
+      tags: ["Уведомления"]
+      operationId: listMyNotifications
+      summary: "Мои уведомления"
+      description: "В приложении видны уведомления только для доступных карточек. Сортировка: created_at по убыванию, затем id."
+      parameters:
+        - name: limit
+          in: query
+          required: false
+          description: "Количество записей."
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 20
+        - name: cursor
+          in: query
+          required: false
+          description: "Непрозрачный курсор из предыдущей страницы."
+          schema:
+            type: string
+            maxLength: 1024
+      responses:
+        "200":
+          description: "Успешно."
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/NotificationPage"
+        "401":
+          "$ref": "#/components/responses/Unauthorized"
+        "422":
+          "$ref": "#/components/responses/Unprocessable"
+        default:
+          "$ref": "#/components/responses/Unexpected"
+  "/me/notifications/{notification_id}/read":
+    parameters:
+      - name: notification_id
+        in: path
+        required: true
+        description: "Идентификатор уведомления."
+        schema:
+          "$ref": "#/components/schemas/Uuid"
+    post:
+      tags: ["Уведомления"]
+      operationId: markNotificationRead
+      summary: "Отметить уведомление прочитанным"
+      description: "Повтор безопасен. Чужое или сейчас скрытое уведомление возвращает 404."
+      responses:
+        "204":
+          description: "Успешно, без тела."
+        "401":
+          "$ref": "#/components/responses/Unauthorized"
+        "403":
+          "$ref": "#/components/responses/Forbidden"
+        "404":
+          "$ref": "#/components/responses/NotFound"
+        "422":
+          "$ref": "#/components/responses/Unprocessable"
+        default:
+          "$ref": "#/components/responses/Unexpected"
+  "/organizers":
+    post:
+      tags: ["Организаторы"]
+      operationId: createOrganizer
+      summary: "Создать заявку организатора"
+      description: "Создаёт профиль и владельца в одной транзакции. Доступны ИП и юридическое лицо. Совпадение ИНН не даёт доступ к существующей организации."
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema:
+              "$ref": "#/components/schemas/OrganizerCreate"
+      responses:
+        "201":
+          description: "Успешно."
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/Organizer"
+        "400":
+          "$ref": "#/components/responses/BadRequest"
+        "401":
+          "$ref": "#/components/responses/Unauthorized"
+        "403":
+          "$ref": "#/components/responses/Forbidden"
+        "409":
+          "$ref": "#/components/responses/Conflict"
+        "422":
+          "$ref": "#/components/responses/Unprocessable"
+        default:
+          "$ref": "#/components/responses/Unexpected"
+      x-error-codes: ["organizer_already_exists","validation_failed"]
+  "/organizers/{organizer_id}":
+    parameters:
+      - name: organizer_id
+        in: path
+        required: true
+        description: "Идентификатор организатора."
+        schema:
+          "$ref": "#/components/schemas/Uuid"
+    get:
+      tags: ["Организаторы"]
+      operationId: getOrganizer
+      summary: "Состояние своего организатора"
+      description: "Контакты и статус заявки доступны только владельцу, включая время повторной проверки."
+      responses:
+        "200":
+          description: "Успешно."
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/Organizer"
+        "401":
+          "$ref": "#/components/responses/Unauthorized"
+        "404":
+          "$ref": "#/components/responses/NotFound"
+        "422":
+          "$ref": "#/components/responses/Unprocessable"
+        default:
+          "$ref": "#/components/responses/Unexpected"
+  "/organizers/{organizer_id}/verification/submissions":
+    parameters:
+      - name: organizer_id
+        in: path
+        required: true
+        description: "Идентификатор организатора."
+        schema:
+          "$ref": "#/components/schemas/Uuid"
+    post:
+      tags: ["Организаторы"]
+      operationId: submitVerification
+      summary: "Передать сведения на проверку"
+      description: "Принимает метод и, при наличии, ссылку-идентификатор материала поддержки. Просто переданное значение не подтверждает полномочия. Обработка асинхронная, состояние читается из профиля."
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema:
+              "$ref": "#/components/schemas/VerificationSubmission"
+      responses:
+        "202":
+          description: "Успешно."
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/Organizer"
+        "400":
+          "$ref": "#/components/responses/BadRequest"
+        "401":
+          "$ref": "#/components/responses/Unauthorized"
+        "404":
+          "$ref": "#/components/responses/NotFound"
+        "409":
+          "$ref": "#/components/responses/Conflict"
+        "422":
+          "$ref": "#/components/responses/Unprocessable"
+        "429":
+          "$ref": "#/components/responses/TooManyRequests"
+        "503":
+          "$ref": "#/components/responses/Unavailable"
+        default:
+          "$ref": "#/components/responses/Unexpected"
+  "/organizers/{organizer_id}/venues":
+    parameters:
+      - name: organizer_id
+        in: path
+        required: true
+        description: "Идентификатор организатора."
+        schema:
+          "$ref": "#/components/schemas/Uuid"
+    get:
+      tags: ["Организаторы"]
+      operationId: listVenues
+      summary: "Список своих площадок"
+      description: "На повторной проверке и при отказе недоступно."
+      parameters:
+        - name: limit
+          in: query
+          required: false
+          description: "Количество записей."
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 20
+        - name: cursor
+          in: query
+          required: false
+          description: "Непрозрачный курсор из предыдущей страницы."
+          schema:
+            type: string
+            maxLength: 1024
+      responses:
+        "200":
+          description: "Успешно."
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/VenuePage"
+        "401":
+          "$ref": "#/components/responses/Unauthorized"
+        "403":
+          "$ref": "#/components/responses/Forbidden"
+        "404":
+          "$ref": "#/components/responses/NotFound"
+        "422":
+          "$ref": "#/components/responses/Unprocessable"
+        default:
+          "$ref": "#/components/responses/Unexpected"
+    post:
+      tags: ["Организаторы"]
+      operationId: createVenue
+      summary: "Сохранить площадку"
+      description: "Доступно при первичной заявке и после проверки."
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema:
+              "$ref": "#/components/schemas/VenueInput"
+      responses:
+        "201":
+          description: "Успешно."
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/Venue"
+        "400":
+          "$ref": "#/components/responses/BadRequest"
+        "401":
+          "$ref": "#/components/responses/Unauthorized"
+        "403":
+          "$ref": "#/components/responses/Forbidden"
+        "404":
+          "$ref": "#/components/responses/NotFound"
+        "422":
+          "$ref": "#/components/responses/Unprocessable"
+        default:
+          "$ref": "#/components/responses/Unexpected"
+  "/organizers/{organizer_id}/media":
+    parameters:
+      - name: organizer_id
+        in: path
+        required: true
+        description: "Идентификатор организатора."
+        schema:
+          "$ref": "#/components/schemas/Uuid"
+    post:
+      tags: ["Организаторы"]
+      operationId: uploadEventCover
+      summary: "Загрузить обложку"
+      description: "Нужен multipart/form-data, поле file до 5 000 000 байт. Проверяются фактический формат и размер. Возвращаются данные готового файла."
+      requestBody:
+        required: true
+        content:
+          "multipart/form-data":
+            schema:
+              type: object
+              required: ["file"]
+              additionalProperties: false
+              properties:
+                file:
+                  description: "JPEG, PNG или WebP."
+                  type: string
+                  format: binary
+      responses:
+        "201":
+          description: "Успешно."
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/Media"
+        "400":
+          "$ref": "#/components/responses/BadRequest"
+        "401":
+          "$ref": "#/components/responses/Unauthorized"
+        "403":
+          "$ref": "#/components/responses/Forbidden"
+        "404":
+          "$ref": "#/components/responses/NotFound"
+        "413":
+          "$ref": "#/components/responses/PayloadTooLarge"
+        "415":
+          "$ref": "#/components/responses/UnsupportedMedia"
+        "422":
+          "$ref": "#/components/responses/Unprocessable"
+        "503":
+          "$ref": "#/components/responses/Unavailable"
+        default:
+          "$ref": "#/components/responses/Unexpected"
+  "/organizers/{organizer_id}/media/{asset_id}":
+    parameters:
+      - name: organizer_id
+        in: path
+        required: true
+        description: "Идентификатор организатора."
+        schema:
+          "$ref": "#/components/schemas/Uuid"
+      - name: asset_id
+        in: path
+        required: true
+        description: "Файл организатора."
+        schema:
+          "$ref": "#/components/schemas/Uuid"
+    get:
+      tags: ["Организаторы"]
+      operationId: getOrganizerMedia
+      summary: "Предпросмотр своей обложки"
+      description: "Закрывается одновременно с доступом к прежним мероприятиям."
+      responses:
+        "200":
+          description: "Успешно."
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                example: no-store
+          content:
+            "image/jpeg": {}
+            "image/png": {}
+            "image/webp": {}
+        "401":
+          "$ref": "#/components/responses/Unauthorized"
+        "403":
+          "$ref": "#/components/responses/Forbidden"
+        "404":
+          "$ref": "#/components/responses/NotFound"
+        "422":
+          "$ref": "#/components/responses/Unprocessable"
+        default:
+          "$ref": "#/components/responses/Unexpected"
+  "/organizers/{organizer_id}/events":
+    parameters:
+      - name: organizer_id
+        in: path
+        required: true
+        description: "Идентификатор организатора."
+        schema:
+          "$ref": "#/components/schemas/Uuid"
+    get:
+      tags: ["Мероприятия организатора"]
+      operationId: listOrganizerEvents
+      summary: "Список своих мероприятий"
+      description: "Сортировка updated_at по убыванию, затем id. При ограниченном доступе возвращает 403 без данных событий."
+      parameters:
+        - name: limit
+          in: query
+          required: false
+          description: "Количество записей."
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 20
+        - name: cursor
+          in: query
+          required: false
+          description: "Непрозрачный курсор из предыдущей страницы."
+          schema:
+            type: string
+            maxLength: 1024
+      responses:
+        "200":
+          description: "Успешно."
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/OrganizerEventPage"
+        "401":
+          "$ref": "#/components/responses/Unauthorized"
+        "403":
+          "$ref": "#/components/responses/Forbidden"
+        "404":
+          "$ref": "#/components/responses/NotFound"
+        "422":
+          "$ref": "#/components/responses/Unprocessable"
+        default:
+          "$ref": "#/components/responses/Unexpected"
+    post:
+      tags: ["Мероприятия организатора"]
+      operationId: createEventDraft
+      summary: "Создать черновик"
+      description: "Пустое тело или {} допустимы. Черновик получает version=1."
+      requestBody:
+        required: false
+        content:
+          "application/json":
+            schema:
+              "$ref": "#/components/schemas/EventDraft"
+      responses:
+        "201":
+          description: "Успешно."
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/OrganizerEvent"
+              example:
+                id: "39000000-0000-4000-8000-000000000001"
+                organizer_id: "39000000-0000-4000-8000-000000000004"
+                status: draft
+                version: 1
+                title: null
+                description: null
+                program: null
+                category_id: null
+                starts_at: null
+                ends_at: null
+                timezone: null
+                place: null
+                cover_asset_id: null
+                participation: null
+                published_at: null
+                cancelled_at: null
+                requires_restore: false
+                updated_at: "2026-12-01T15:00:00Z"
+          headers:
+            ETag:
+              description: "Текущая версия в кавычках, например \"3\"."
+              schema:
+                type: string
+        "400":
+          "$ref": "#/components/responses/BadRequest"
+        "401":
+          "$ref": "#/components/responses/Unauthorized"
+        "403":
+          "$ref": "#/components/responses/Forbidden"
+        "404":
+          "$ref": "#/components/responses/NotFound"
+        "422":
+          "$ref": "#/components/responses/Unprocessable"
+        default:
+          "$ref": "#/components/responses/Unexpected"
+  "/organizers/{organizer_id}/events/{event_id}":
+    parameters:
+      - name: organizer_id
+        in: path
+        required: true
+        description: "Идентификатор организатора."
+        schema:
+          "$ref": "#/components/schemas/Uuid"
+      - name: event_id
+        in: path
+        required: true
+        description: "Идентификатор мероприятия."
+        schema:
+          "$ref": "#/components/schemas/Uuid"
+    get:
+      tags: ["Мероприятия организатора"]
+      operationId: getOrganizerEvent
+      summary: "Прочитать своё мероприятие"
+      description: "При ограничении доступа к старым событиям возвращается 404."
+      responses:
+        "200":
+          description: "Успешно."
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/OrganizerEvent"
+          headers:
+            ETag:
+              description: "Текущая версия в кавычках, например \"3\"."
+              schema:
+                type: string
+        "401":
+          "$ref": "#/components/responses/Unauthorized"
+        "404":
+          "$ref": "#/components/responses/NotFound"
+        "422":
+          "$ref": "#/components/responses/Unprocessable"
+        default:
+          "$ref": "#/components/responses/Unexpected"
+    patch:
+      tags: ["Мероприятия организатора"]
+      operationId: updateEvent
+      summary: "Сохранить изменения"
+      description: "Отсутствующее поле сохраняет значение, null очищает поле. Объекты place и participation объединяются по вложенным полям. Для опубликованного события правки до начала валидируются после объединения."
+      parameters:
+        - "$ref": "#/components/parameters/IfMatch"
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema:
+              "$ref": "#/components/schemas/EventDraft"
+      responses:
+        "200":
+          description: "Успешно."
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/OrganizerEvent"
+          headers:
+            ETag:
+              description: "Текущая версия в кавычках, например \"3\"."
+              schema:
+                type: string
+        "400":
+          "$ref": "#/components/responses/BadRequest"
+        "401":
+          "$ref": "#/components/responses/Unauthorized"
+        "403":
+          "$ref": "#/components/responses/Forbidden"
+        "404":
+          "$ref": "#/components/responses/NotFound"
+        "409":
+          "$ref": "#/components/responses/Conflict"
+        "412":
+          "$ref": "#/components/responses/StaleVersion"
+        "422":
+          "$ref": "#/components/responses/Unprocessable"
+        "428":
+          "$ref": "#/components/responses/PreconditionRequired"
+        default:
+          "$ref": "#/components/responses/Unexpected"
+      x-error-codes:
+        - version_mismatch
+        - if_match_required
+        - organizer_not_verified
+        - validation_failed
+        - event_state_conflict
+        - capacity_below_confirmed
+        - external_terms_confirmation_required
+        - not_found
+  "/organizers/{organizer_id}/events/{event_id}/publish":
+    parameters:
+      - name: organizer_id
+        in: path
+        required: true
+        description: "Идентификатор организатора."
+        schema:
+          "$ref": "#/components/schemas/Uuid"
+      - name: event_id
+        in: path
+        required: true
+        description: "Идентификатор мероприятия."
+        schema:
+          "$ref": "#/components/schemas/Uuid"
+    post:
+      tags: ["Мероприятия организатора"]
+      operationId: publishEvent
+      summary: "Опубликовать черновик"
+      description: "Публикация доступна подтверждённому организатору. Сервер проверяет полноту данных, устанавливает сроки регистрации по умолчанию и назначает площадку при необходимости."
+      parameters:
+        - "$ref": "#/components/parameters/IfMatch"
+      responses:
+        "200":
+          description: "Успешно."
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/OrganizerEvent"
+          headers:
+            ETag:
+              description: "Текущая версия в кавычках, например \"3\"."
+              schema:
+                type: string
+        "400":
+          "$ref": "#/components/responses/BadRequest"
+        "401":
+          "$ref": "#/components/responses/Unauthorized"
+        "403":
+          "$ref": "#/components/responses/Forbidden"
+        "404":
+          "$ref": "#/components/responses/NotFound"
+        "409":
+          "$ref": "#/components/responses/Conflict"
+        "412":
+          "$ref": "#/components/responses/StaleVersion"
+        "422":
+          "$ref": "#/components/responses/Unprocessable"
+        "428":
+          "$ref": "#/components/responses/PreconditionRequired"
+        default:
+          "$ref": "#/components/responses/Unexpected"
+      x-error-codes:
+        - version_mismatch
+        - if_match_required
+        - organizer_not_verified
+        - validation_failed
+        - event_state_conflict
+        - capacity_below_confirmed
+        - external_terms_confirmation_required
+        - not_found
+  "/organizers/{organizer_id}/events/{event_id}/cancel":
+    parameters:
+      - name: organizer_id
+        in: path
+        required: true
+        description: "Идентификатор организатора."
+        schema:
+          "$ref": "#/components/schemas/Uuid"
+      - name: event_id
+        in: path
+        required: true
+        description: "Идентификатор мероприятия."
+        schema:
+          "$ref": "#/components/schemas/Uuid"
+    post:
+      tags: ["Мероприятия организатора"]
+      operationId: cancelEvent
+      summary: "Отменить мероприятие"
+      description: "Отмена возможна до окончания опубликованного мероприятия. Регистрации, версия и уведомления меняются в той же транзакции."
+      parameters:
+        - "$ref": "#/components/parameters/IfMatch"
+      responses:
+        "200":
+          description: "Успешно."
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/OrganizerEvent"
+          headers:
+            ETag:
+              description: "Текущая версия в кавычках, например \"3\"."
+              schema:
+                type: string
+        "400":
+          "$ref": "#/components/responses/BadRequest"
+        "401":
+          "$ref": "#/components/responses/Unauthorized"
+        "403":
+          "$ref": "#/components/responses/Forbidden"
+        "404":
+          "$ref": "#/components/responses/NotFound"
+        "409":
+          "$ref": "#/components/responses/Conflict"
+        "412":
+          "$ref": "#/components/responses/StaleVersion"
+        "422":
+          "$ref": "#/components/responses/Unprocessable"
+        "428":
+          "$ref": "#/components/responses/PreconditionRequired"
+        default:
+          "$ref": "#/components/responses/Unexpected"
+      x-error-codes:
+        - version_mismatch
+        - if_match_required
+        - organizer_not_verified
+        - validation_failed
+        - event_state_conflict
+        - capacity_below_confirmed
+        - external_terms_confirmation_required
+        - not_found
+  "/organizers/{organizer_id}/events/{event_id}/restore":
+    parameters:
+      - name: organizer_id
+        in: path
+        required: true
+        description: "Идентификатор организатора."
+        schema:
+          "$ref": "#/components/schemas/Uuid"
+      - name: event_id
+        in: path
+        required: true
+        description: "Идентификатор мероприятия."
+        schema:
+          "$ref": "#/components/schemas/Uuid"
+    post:
+      tags: ["Мероприятия организатора"]
+      operationId: restoreEvent
+      summary: "Вернуть публикацию после проверки"
+      description: "Требуется действующий допуск и непрошедшее начало у приостановленной опубликованной записи. Отмена и служебная блокировка этим действием не снимаются."
+      parameters:
+        - "$ref": "#/components/parameters/IfMatch"
+      responses:
+        "200":
+          description: "Успешно."
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/OrganizerEvent"
+          headers:
+            ETag:
+              description: "Текущая версия в кавычках, например \"3\"."
+              schema:
+                type: string
+        "400":
+          "$ref": "#/components/responses/BadRequest"
+        "401":
+          "$ref": "#/components/responses/Unauthorized"
+        "403":
+          "$ref": "#/components/responses/Forbidden"
+        "404":
+          "$ref": "#/components/responses/NotFound"
+        "409":
+          "$ref": "#/components/responses/Conflict"
+        "412":
+          "$ref": "#/components/responses/StaleVersion"
+        "422":
+          "$ref": "#/components/responses/Unprocessable"
+        "428":
+          "$ref": "#/components/responses/PreconditionRequired"
+        default:
+          "$ref": "#/components/responses/Unexpected"
+      x-error-codes:
+        - version_mismatch
+        - if_match_required
+        - organizer_not_verified
+        - validation_failed
+        - event_state_conflict
+        - capacity_below_confirmed
+        - external_terms_confirmation_required
+        - not_found
+components:
+  securitySchemes:
+    WebSession:
+      type: apiKey
+      in: cookie
+      name: eventatlas_session
+    CapacitorSession:
+      type: http
+      scheme: bearer
+  parameters:
+    IfMatch:
+      name: If-Match
+      in: header
+      required: true
+      description: "Версия мероприятия из ETag. Без заголовка — 428, версия устарела — 412."
+      schema:
+        type: string
+        pattern: "^\"[1-9][0-9]*\"$"
+        example: "\"3\""
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: true
+      description: "UUID, один на логическую операцию. Сохраняется на 24 часа после успешного выполнения."
+      schema:
+        "$ref": "#/components/schemas/Uuid"
+    CatalogLimit:
+      name: limit
+      in: query
+      required: false
+      description: "Количество записей."
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 100
+        default: 20
+    Cursor:
+      name: cursor
+      in: query
+      required: false
+      description: "Непрозрачный курсор из предыдущей страницы."
+      schema:
+        type: string
+        maxLength: 1024
+    Search:
+      name: q
+      in: query
+      required: false
+      description: "Подстрока в названии, описании или названии площадки. Пустую строку не передавайте."
+      schema:
+        type: string
+        minLength: 3
+        maxLength: 100
+    From:
+      name: from
+      in: query
+      required: false
+      description: "Начало полуоткрытого интервала дат. Передаётся вместе с to."
+      schema:
+        "$ref": "#/components/schemas/DateTime"
+    To:
+      name: to
+      in: query
+      required: false
+      description: "Исключённый конец интервала дат. Передаётся вместе с from, строго позже from."
+      schema:
+        "$ref": "#/components/schemas/DateTime"
+    Categories:
+      name: category_id
+      in: query
+      required: false
+      description: "Категории объединяются по ИЛИ, передавайте повторяющиеся параметры."
+      schema:
+        type: array
+        maxItems: 20
+        uniqueItems: true
+        items:
+          "$ref": "#/components/schemas/Uuid"
+      style: form
+      explode: true
+    PriceMode:
+      name: price_mode
+      in: query
+      required: false
+      description: "По умолчанию any."
+      schema:
+        type: string
+        enum: ["any","free","paid"]
+    MinPrice:
+      name: min_price_minor
+      in: query
+      required: false
+      description: "Минимальная цена в копейках включительно."
+      schema:
+        type: integer
+        minimum: 0
+        maximum: 2147483647
+    MaxPrice:
+      name: max_price_minor
+      in: query
+      required: false
+      description: "Максимальная указанная цена в копейках включительно."
+      schema:
+        type: integer
+        minimum: 0
+        maximum: 2147483647
+    CityId:
+      name: city_id
+      in: query
+      required: false
+      description: "Идентификатор города, полученный из справочника."
+      schema:
+        "$ref": "#/components/schemas/Uuid"
+    DistrictId:
+      name: district_id
+      in: query
+      required: false
+      description: "События в границах района."
+      schema:
+        "$ref": "#/components/schemas/Uuid"
+    MetroStationId:
+      name: metro_station_id
+      in: query
+      required: false
+      description: "События в пределах 1200 метров по прямой от станции."
+      schema:
+        "$ref": "#/components/schemas/Uuid"
+    Longitude:
+      name: lon
+      in: query
+      required: false
+      description: "Долгота центра. Передаётся вместе с lat и radius_m."
+      schema:
+        type: number
+        minimum: -180
+        maximum: 180
+    Latitude:
+      name: lat
+      in: query
+      required: false
+      description: "Широта центра. Передаётся вместе с lon и radius_m."
+      schema:
+        type: number
+        minimum: -90
+        maximum: 90
+    Radius:
+      name: radius_m
+      in: query
+      required: false
+      description: "Радиус вокруг центра в метрах."
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 50000
+  responses:
+    BadRequest:
+      description: "Не удалось разобрать запрос."
+      headers:
+        X-Request-Id:
+          schema:
+            type: string
+      content:
+        "application/json":
+          schema:
+            "$ref": "#/components/schemas/Problem"
+          example:
+            code: bad_request
+            message: "Не удалось разобрать запрос."
+            request_id: "019723f4-0de0-7dc2-bbea-a693a437516d"
+    Unauthorized:
+      description: "Войдите в аккаунт или проверьте данные входа."
+      headers:
+        X-Request-Id:
+          schema:
+            type: string
+      content:
+        "application/json":
+          schema:
+            "$ref": "#/components/schemas/Problem"
+          example:
+            code: unauthorized
+            message: "Войдите в аккаунт или проверьте данные входа."
+            request_id: "019723f4-0de0-7dc2-bbea-a693a437516d"
+    Forbidden:
+      description: "У аккаунта сейчас нет права на это действие."
+      headers:
+        X-Request-Id:
+          schema:
+            type: string
+      content:
+        "application/json":
+          schema:
+            "$ref": "#/components/schemas/Problem"
+          example:
+            code: forbidden
+            message: "У аккаунта сейчас нет права на это действие."
+            request_id: "019723f4-0de0-7dc2-bbea-a693a437516d"
+    NotFound:
+      description: "Запись не найдена или недоступна."
+      headers:
+        X-Request-Id:
+          schema:
+            type: string
+      content:
+        "application/json":
+          schema:
+            "$ref": "#/components/schemas/Problem"
+          example:
+            code: not_found
+            message: "Запись не найдена или недоступна."
+            request_id: "019723f4-0de0-7dc2-bbea-a693a437516d"
+    Conflict:
+      description: "Операция недоступна в текущем состоянии."
+      headers:
+        X-Request-Id:
+          schema:
+            type: string
+      content:
+        "application/json":
+          schema:
+            "$ref": "#/components/schemas/Problem"
+          example:
+            code: event_state_conflict
+            message: "Операция недоступна в текущем состоянии."
+            request_id: "019723f4-0de0-7dc2-bbea-a693a437516d"
+    StaleVersion:
+      description: "Мероприятие изменилось. Загрузите новую версию."
+      headers:
+        X-Request-Id:
+          schema:
+            type: string
+      content:
+        "application/json":
+          schema:
+            "$ref": "#/components/schemas/Problem"
+          example:
+            code: version_mismatch
+            message: "Мероприятие изменилось. Загрузите новую версию."
+            request_id: "019723f4-0de0-7dc2-bbea-a693a437516d"
+    PayloadTooLarge:
+      description: "Файл превышает допустимый размер."
+      headers:
+        X-Request-Id:
+          schema:
+            type: string
+      content:
+        "application/json":
+          schema:
+            "$ref": "#/components/schemas/Problem"
+          example:
+            code: file_too_large
+            message: "Файл превышает допустимый размер."
+            request_id: "019723f4-0de0-7dc2-bbea-a693a437516d"
+    UnsupportedMedia:
+      description: "Поддерживаются JPEG, PNG и WebP."
+      headers:
+        X-Request-Id:
+          schema:
+            type: string
+      content:
+        "application/json":
+          schema:
+            "$ref": "#/components/schemas/Problem"
+          example:
+            code: unsupported_media_type
+            message: "Поддерживаются JPEG, PNG и WebP."
+            request_id: "019723f4-0de0-7dc2-bbea-a693a437516d"
+    Unprocessable:
+      description: "Проверьте поля запроса."
+      headers:
+        X-Request-Id:
+          schema:
+            type: string
+      content:
+        "application/json":
+          schema:
+            "$ref": "#/components/schemas/Problem"
+          example:
+            code: validation_failed
+            message: "Проверьте поля запроса."
+            request_id: "019723f4-0de0-7dc2-bbea-a693a437516d"
+            field_errors:
+              - field: place.location
+                code: required
+                message: "Укажите точку на карте."
+    PreconditionRequired:
+      description: "Передайте версию записи в If-Match."
+      headers:
+        X-Request-Id:
+          schema:
+            type: string
+      content:
+        "application/json":
+          schema:
+            "$ref": "#/components/schemas/Problem"
+          example:
+            code: if_match_required
+            message: "Передайте версию записи в If-Match."
+            request_id: "019723f4-0de0-7dc2-bbea-a693a437516d"
+    TooManyRequests:
+      description: "Слишком много попыток. Повторите позже."
+      headers:
+        X-Request-Id:
+          schema:
+            type: string
+        Retry-After:
+          schema:
+            type: integer
+            minimum: 1
+      content:
+        "application/json":
+          schema:
+            "$ref": "#/components/schemas/Problem"
+          example:
+            code: rate_limited
+            message: "Слишком много попыток. Повторите позже."
+            request_id: "019723f4-0de0-7dc2-bbea-a693a437516d"
+    Unavailable:
+      description: "Сервис временно недоступен. Повторите позже."
+      headers:
+        X-Request-Id:
+          schema:
+            type: string
+      content:
+        "application/json":
+          schema:
+            "$ref": "#/components/schemas/Problem"
+          example:
+            code: service_unavailable
+            message: "Сервис временно недоступен. Повторите позже."
+            request_id: "019723f4-0de0-7dc2-bbea-a693a437516d"
+    Unexpected:
+      description: "Не удалось выполнить запрос."
+      headers:
+        X-Request-Id:
+          schema:
+            type: string
+      content:
+        "application/json":
+          schema:
+            "$ref": "#/components/schemas/Problem"
+          example:
+            code: internal_error
+            message: "Не удалось выполнить запрос."
+            request_id: "019723f4-0de0-7dc2-bbea-a693a437516d"
+  schemas:
+    Uuid:
+      type: string
+      format: uuid
+      examples: ["536e8272-2dd3-47dc-93c0-1fd17c60eab1"]
+    DateTime:
+      type: string
+      format: date-time
+      examples: ["2026-12-12T15:00:00Z"]
+    Point:
+      type: object
+      additionalProperties: false
+      required: ["type","coordinates"]
+      properties:
+        type:
+          const: Point
+        coordinates:
+          type: array
+          minItems: 2
+          maxItems: 2
+          prefixItems:
+            - type: number
+              minimum: -180
+              maximum: 180
+            - type: number
+              minimum: -90
+              maximum: 90
+          items: false
+          examples:
+            - [37.6176,55.7558]
+    Problem:
+      type: object
+      additionalProperties: false
+      required: ["code","message","request_id"]
+      properties:
+        code:
+          type: string
+          minLength: 1
+          maxLength: 80
+          pattern: "^[a-z0-9_]+$"
+        message:
+          type: string
+          minLength: 1
+          maxLength: 500
+        request_id:
+          type: string
+          minLength: 1
+          maxLength: 120
+        field_errors:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: ["field","code","message"]
+            properties:
+              field:
+                type: string
+                minLength: 1
+                maxLength: 200
+              code:
+                type: string
+                minLength: 1
+                maxLength: 80
+                pattern: "^[a-z0-9_]+$"
+              message:
+                type: string
+                minLength: 1
+                maxLength: 500
+    Price:
+      type: object
+      additionalProperties: false
+      required: ["amount_minor","currency","kind"]
+      properties:
+        amount_minor:
+          type: integer
+          minimum: 0
+          maximum: 2147483647
+        currency:
+          const: RUB
+        kind:
+          type: string
+          enum: ["fixed","from"]
+    PlacePatch:
+      type: object
+      additionalProperties: false
+      properties:
+        venue_id:
+          anyOf:
+            - "$ref": "#/components/schemas/Uuid"
+            - type: "null"
+        city_id:
+          anyOf:
+            - "$ref": "#/components/schemas/Uuid"
+            - type: "null"
+        name:
+          anyOf:
+            - type: string
+              minLength: 1
+              maxLength: 200
+            - type: "null"
+        address:
+          anyOf:
+            - type: string
+              minLength: 1
+              maxLength: 500
+            - type: "null"
+        location:
+          anyOf:
+            - "$ref": "#/components/schemas/Point"
+            - type: "null"
+    EventPlace:
+      type: object
+      additionalProperties: false
+      required: ["city_id","name","address","location"]
+      properties:
+        city_id:
+          "$ref": "#/components/schemas/Uuid"
+        name:
+          type: string
+          minLength: 1
+          maxLength: 200
+        address:
+          type: string
+          minLength: 1
+          maxLength: 500
+        location:
+          "$ref": "#/components/schemas/Point"
+    ParticipationDraft:
+      type: object
+      additionalProperties: false
+      properties:
+        mode:
+          anyOf:
+            - type: string
+              enum: ["walk_in","free_registration","external_purchase"]
+            - type: "null"
+        capacity:
+          anyOf:
+            - type: integer
+              minimum: 1
+              maximum: 2147483647
+            - type: "null"
+        registration_opens_at:
+          anyOf:
+            - "$ref": "#/components/schemas/DateTime"
+            - type: "null"
+        registration_closes_at:
+          anyOf:
+            - "$ref": "#/components/schemas/DateTime"
+            - type: "null"
+        price:
+          anyOf:
+            - "$ref": "#/components/schemas/Price"
+            - type: "null"
+        purchase_url:
+          anyOf:
+            - type: string
+              format: uri
+              pattern: "^https://"
+              maxLength: 2048
+            - type: "null"
+    EventDraft:
+      type: object
+      additionalProperties: false
+      properties:
+        title:
+          anyOf:
+            - type: string
+              minLength: 1
+              maxLength: 200
+            - type: "null"
+        description:
+          anyOf:
+            - type: string
+              minLength: 1
+              maxLength: 10000
+            - type: "null"
+        program:
+          anyOf:
+            - type: string
+              minLength: 1
+              maxLength: 10000
+            - type: "null"
+        category_id:
+          anyOf:
+            - "$ref": "#/components/schemas/Uuid"
+            - type: "null"
+        starts_at:
+          anyOf:
+            - "$ref": "#/components/schemas/DateTime"
+            - type: "null"
+        ends_at:
+          anyOf:
+            - "$ref": "#/components/schemas/DateTime"
+            - type: "null"
+        timezone:
+          anyOf:
+            - type: string
+              minLength: 1
+              maxLength: 100
+            - type: "null"
+        place:
+          anyOf:
+            - "$ref": "#/components/schemas/PlacePatch"
+            - type: "null"
+        cover_asset_id:
+          anyOf:
+            - "$ref": "#/components/schemas/Uuid"
+            - type: "null"
+        participation:
+          anyOf:
+            - "$ref": "#/components/schemas/ParticipationDraft"
+            - type: "null"
+        external_terms_confirmed:
+          type: boolean
+          description: "Подтверждение для одного запроса об обновлении условий у продавца или учёте внешних билетов. Не сохраняется в карточке."
+    EventSummary:
+      type: object
+      additionalProperties: false
+      required: ["id","title","category_id","starts_at","ends_at","timezone","place","price","cover_url","distance_m","participation_mode"]
+      properties:
+        id:
+          "$ref": "#/components/schemas/Uuid"
+        title:
+          type: string
+          minLength: 1
+          maxLength: 200
+        category_id:
+          "$ref": "#/components/schemas/Uuid"
+        starts_at:
+          "$ref": "#/components/schemas/DateTime"
+        ends_at:
+          "$ref": "#/components/schemas/DateTime"
+        timezone:
+          type: string
+          minLength: 1
+          maxLength: 100
+        place:
+          "$ref": "#/components/schemas/EventPlace"
+        price:
+          "$ref": "#/components/schemas/Price"
+        cover_url:
+          anyOf:
+            - type: string
+              format: uri-reference
+            - type: "null"
+        distance_m:
+          anyOf:
+            - type: integer
+              minimum: 0
+              maximum: 2147483647
+            - type: "null"
+        participation_mode:
+          type: string
+          enum: ["walk_in","free_registration","external_purchase"]
+    EventPage:
+      type: object
+      additionalProperties: false
+      required: ["items","next_cursor"]
+      properties:
+        items:
+          type: array
+          items:
+            "$ref": "#/components/schemas/EventSummary"
+        next_cursor:
+          anyOf:
+            - type: string
+              minLength: 1
+              maxLength: 1024
+            - type: "null"
+    EventDetail:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - title
+        - category_id
+        - starts_at
+        - ends_at
+        - timezone
+        - place
+        - price
+        - cover_url
+        - distance_m
+        - participation_mode
+        - status
+        - organizer
+        - description
+        - program
+        - participation
+      properties:
+        id:
+          "$ref": "#/components/schemas/Uuid"
+        title:
+          type: string
+          minLength: 1
+          maxLength: 200
+        category_id:
+          "$ref": "#/components/schemas/Uuid"
+        starts_at:
+          "$ref": "#/components/schemas/DateTime"
+        ends_at:
+          "$ref": "#/components/schemas/DateTime"
+        timezone:
+          type: string
+          minLength: 1
+          maxLength: 100
+        place:
+          "$ref": "#/components/schemas/EventPlace"
+        price:
+          "$ref": "#/components/schemas/Price"
+        cover_url:
+          anyOf:
+            - type: string
+              format: uri-reference
+            - type: "null"
+        distance_m:
+          anyOf:
+            - type: integer
+              minimum: 0
+              maximum: 2147483647
+            - type: "null"
+        participation_mode:
+          type: string
+          enum: ["walk_in","free_registration","external_purchase"]
+        status:
+          type: string
+          enum: ["published","finished","cancelled"]
+        organizer:
+          "$ref": "#/components/schemas/OrganizerPublic"
+        description:
+          type: string
+          minLength: 1
+          maxLength: 10000
+        program:
+          anyOf:
+            - type: string
+              minLength: 1
+              maxLength: 10000
+            - type: "null"
+        participation:
+          oneOf:
+            - type: object
+              additionalProperties: false
+              required: ["mode"]
+              properties:
+                mode:
+                  const: walk_in
+            - type: object
+              additionalProperties: false
+              required: ["mode","capacity","registration_opens_at","registration_closes_at","registration_state"]
+              properties:
+                mode:
+                  const: free_registration
+                capacity:
+                  anyOf:
+                    - type: integer
+                      minimum: 1
+                      maximum: 2147483647
+                    - type: "null"
+                registration_opens_at:
+                  "$ref": "#/components/schemas/DateTime"
+                registration_closes_at:
+                  "$ref": "#/components/schemas/DateTime"
+                registration_state:
+                  type: string
+                  enum: ["not_open","open","full","closed"]
+            - type: object
+              additionalProperties: false
+              required: ["mode","purchase_url"]
+              properties:
+                mode:
+                  const: external_purchase
+                purchase_url:
+                  type: string
+                  format: uri
+                  pattern: "^https://"
+                  maxLength: 2048
+    EventMap:
+      type: object
+      additionalProperties: false
+      required: ["type","features","overflow"]
+      properties:
+        type:
+          const: FeatureCollection
+        features:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: ["type","id","geometry","properties"]
+            properties:
+              type:
+                const: Feature
+              id:
+                "$ref": "#/components/schemas/Uuid"
+              geometry:
+                "$ref": "#/components/schemas/Point"
+              properties:
+                type: object
+                additionalProperties: false
+                required: ["id","title","category_id","starts_at","price","distance_m"]
+                properties:
+                  id:
+                    "$ref": "#/components/schemas/Uuid"
+                  title:
+                    type: string
+                    minLength: 1
+                    maxLength: 200
+                  category_id:
+                    "$ref": "#/components/schemas/Uuid"
+                  starts_at:
+                    "$ref": "#/components/schemas/DateTime"
+                  price:
+                    "$ref": "#/components/schemas/Price"
+                  distance_m:
+                    anyOf:
+                      - type: integer
+                        minimum: 0
+                        maximum: 2147483647
+                      - type: "null"
+          maxItems: 500
+        overflow:
+          type: boolean
+    OrganizerEvent:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - organizer_id
+        - status
+        - version
+        - title
+        - description
+        - program
+        - category_id
+        - starts_at
+        - ends_at
+        - timezone
+        - place
+        - cover_asset_id
+        - participation
+        - published_at
+        - cancelled_at
+        - requires_restore
+        - updated_at
+      properties:
+        id:
+          "$ref": "#/components/schemas/Uuid"
+        organizer_id:
+          "$ref": "#/components/schemas/Uuid"
+        status:
+          type: string
+          enum: ["draft","published","cancelled","finished"]
+        version:
+          type: integer
+          minimum: 1
+          maximum: 2147483647
+        title:
+          anyOf:
+            - type: string
+              minLength: 1
+              maxLength: 200
+            - type: "null"
+        description:
+          anyOf:
+            - type: string
+              minLength: 1
+              maxLength: 10000
+            - type: "null"
+        program:
+          anyOf:
+            - type: string
+              minLength: 1
+              maxLength: 10000
+            - type: "null"
+        category_id:
+          anyOf:
+            - "$ref": "#/components/schemas/Uuid"
+            - type: "null"
+        starts_at:
+          anyOf:
+            - "$ref": "#/components/schemas/DateTime"
+            - type: "null"
+        ends_at:
+          anyOf:
+            - "$ref": "#/components/schemas/DateTime"
+            - type: "null"
+        timezone:
+          anyOf:
+            - type: string
+              minLength: 1
+              maxLength: 100
+            - type: "null"
+        place:
+          anyOf:
+            - "$ref": "#/components/schemas/PlacePatch"
+            - type: "null"
+        cover_asset_id:
+          anyOf:
+            - "$ref": "#/components/schemas/Uuid"
+            - type: "null"
+        participation:
+          anyOf:
+            - "$ref": "#/components/schemas/ParticipationDraft"
+            - type: "null"
+        published_at:
+          anyOf:
+            - "$ref": "#/components/schemas/DateTime"
+            - type: "null"
+        cancelled_at:
+          anyOf:
+            - "$ref": "#/components/schemas/DateTime"
+            - type: "null"
+        requires_restore:
+          type: boolean
+        updated_at:
+          "$ref": "#/components/schemas/DateTime"
+    OrganizerEventPage:
+      type: object
+      additionalProperties: false
+      required: ["items","next_cursor"]
+      properties:
+        items:
+          type: array
+          items:
+            "$ref": "#/components/schemas/OrganizerEvent"
+        next_cursor:
+          anyOf:
+            - type: string
+              minLength: 1
+              maxLength: 1024
+            - type: "null"
+    Category:
+      type: object
+      additionalProperties: false
+      required: ["id","slug","name"]
+      properties:
+        id:
+          "$ref": "#/components/schemas/Uuid"
+        slug:
+          type: string
+          minLength: 1
+          maxLength: 100
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+    City:
+      type: object
+      additionalProperties: false
+      required: ["id","slug","name","timezone"]
+      properties:
+        id:
+          "$ref": "#/components/schemas/Uuid"
+        slug:
+          type: string
+          minLength: 1
+          maxLength: 100
+        name:
+          type: string
+          minLength: 1
+          maxLength: 150
+        timezone:
+          type: string
+          minLength: 1
+          maxLength: 100
+    District:
+      type: object
+      additionalProperties: false
+      required: ["id","city_id","slug","name"]
+      properties:
+        id:
+          "$ref": "#/components/schemas/Uuid"
+        city_id:
+          "$ref": "#/components/schemas/Uuid"
+        slug:
+          type: string
+          minLength: 1
+          maxLength: 100
+        name:
+          type: string
+          minLength: 1
+          maxLength: 150
+    MetroStation:
+      type: object
+      additionalProperties: false
+      required: ["id","city_id","slug","name","line","location"]
+      properties:
+        id:
+          "$ref": "#/components/schemas/Uuid"
+        city_id:
+          "$ref": "#/components/schemas/Uuid"
+        slug:
+          type: string
+          minLength: 1
+          maxLength: 100
+        name:
+          type: string
+          minLength: 1
+          maxLength: 150
+        line:
+          type: string
+          minLength: 1
+          maxLength: 150
+        location:
+          "$ref": "#/components/schemas/Point"
+    OrganizerPublic:
+      type: object
+      additionalProperties: false
+      required: ["id","public_name"]
+      properties:
+        id:
+          "$ref": "#/components/schemas/Uuid"
+        public_name:
+          type: string
+          minLength: 1
+          maxLength: 200
+    Organizer:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - organizer_type
+        - inn
+        - ogrn
+        - official_name
+        - public_name
+        - contact_name
+        - contact_email
+        - contact_phone
+        - verification_state
+        - restricted_at
+        - purge_due_at
+        - updated_at
+      properties:
+        id:
+          "$ref": "#/components/schemas/Uuid"
+        organizer_type:
+          type: string
+          enum: ["legal_entity","individual_entrepreneur"]
+        inn:
+          type: string
+          minLength: 10
+          maxLength: 12
+          pattern: "^[0-9]{10}([0-9]{2})?$"
+        ogrn:
+          anyOf:
+            - type: string
+              minLength: 13
+              maxLength: 15
+              pattern: "^[0-9]{13}([0-9]{2})?$"
+            - type: "null"
+        official_name:
+          anyOf:
+            - type: string
+              minLength: 1
+              maxLength: 500
+            - type: "null"
+        public_name:
+          type: string
+          minLength: 1
+          maxLength: 200
+        contact_name:
+          type: string
+          minLength: 1
+          maxLength: 200
+        contact_email:
+          type: string
+          format: email
+          maxLength: 254
+        contact_phone:
+          type: string
+          minLength: 1
+          maxLength: 16
+          pattern: "^\\+[1-9][0-9]{7,14}$"
+        verification_state:
+          type: string
+          enum: ["pending","verified","recheck_required","rejected"]
+        restricted_at:
+          anyOf:
+            - "$ref": "#/components/schemas/DateTime"
+            - type: "null"
+        purge_due_at:
+          anyOf:
+            - "$ref": "#/components/schemas/DateTime"
+            - type: "null"
+        updated_at:
+          "$ref": "#/components/schemas/DateTime"
+    OrganizerCreate:
+      type: object
+      additionalProperties: false
+      required: ["organizer_type","inn","public_name","contact_name","contact_email","contact_phone"]
+      properties:
+        organizer_type:
+          type: string
+          enum: ["legal_entity","individual_entrepreneur"]
+        inn:
+          type: string
+          minLength: 10
+          maxLength: 12
+          pattern: "^[0-9]{10}([0-9]{2})?$"
+        public_name:
+          type: string
+          minLength: 1
+          maxLength: 200
+        contact_name:
+          type: string
+          minLength: 1
+          maxLength: 200
+        contact_email:
+          type: string
+          format: email
+          maxLength: 254
+        contact_phone:
+          type: string
+          minLength: 1
+          maxLength: 16
+          pattern: "^\\+[1-9][0-9]{7,14}$"
+    VerificationSubmission:
+      type: object
+      additionalProperties: false
+      required: ["method"]
+      properties:
+        method:
+          type: string
+          enum: ["official_email","support_document"]
+        evidence_reference:
+          anyOf:
+            - type: string
+              minLength: 1
+              maxLength: 500
+            - type: "null"
+    Venue:
+      type: object
+      additionalProperties: false
+      required: ["id","city_id","name","address","location"]
+      properties:
+        id:
+          "$ref": "#/components/schemas/Uuid"
+        city_id:
+          "$ref": "#/components/schemas/Uuid"
+        name:
+          type: string
+          minLength: 1
+          maxLength: 200
+        address:
+          type: string
+          minLength: 1
+          maxLength: 500
+        location:
+          "$ref": "#/components/schemas/Point"
+    VenueInput:
+      type: object
+      additionalProperties: false
+      required: ["city_id","name","address","location"]
+      properties:
+        city_id:
+          "$ref": "#/components/schemas/Uuid"
+        name:
+          type: string
+          minLength: 1
+          maxLength: 200
+        address:
+          type: string
+          minLength: 1
+          maxLength: 500
+        location:
+          "$ref": "#/components/schemas/Point"
+    VenuePage:
+      type: object
+      additionalProperties: false
+      required: ["items","next_cursor"]
+      properties:
+        items:
+          type: array
+          items:
+            "$ref": "#/components/schemas/Venue"
+        next_cursor:
+          anyOf:
+            - type: string
+              minLength: 1
+              maxLength: 1024
+            - type: "null"
+    Media:
+      type: object
+      additionalProperties: false
+      required: ["id","mime_type","size_bytes"]
+      properties:
+        id:
+          "$ref": "#/components/schemas/Uuid"
+        mime_type:
+          type: string
+          enum: ["image/jpeg","image/png","image/webp"]
+        size_bytes:
+          type: integer
+          minimum: 1
+          maximum: 5000000
+    Registration:
+      type: object
+      additionalProperties: false
+      required: ["id","event_id","status","confirmed_at","cancelled_at","cancel_reason"]
+      properties:
+        id:
+          "$ref": "#/components/schemas/Uuid"
+        event_id:
+          anyOf:
+            - "$ref": "#/components/schemas/Uuid"
+            - type: "null"
+        status:
+          type: string
+          enum: ["confirmed","cancelled"]
+        confirmed_at:
+          "$ref": "#/components/schemas/DateTime"
+        cancelled_at:
+          anyOf:
+            - "$ref": "#/components/schemas/DateTime"
+            - type: "null"
+        cancel_reason:
+          anyOf:
+            - type: string
+              enum: ["participant","event_cancelled"]
+            - type: "null"
+    RegistrationPage:
+      type: object
+      additionalProperties: false
+      required: ["items","next_cursor"]
+      properties:
+        items:
+          type: array
+          items:
+            "$ref": "#/components/schemas/Registration"
+        next_cursor:
+          anyOf:
+            - type: string
+              minLength: 1
+              maxLength: 1024
+            - type: "null"
+    Notification:
+      type: object
+      additionalProperties: false
+      required: ["id","event_id","event_version","kind","created_at","read_at","changes"]
+      properties:
+        id:
+          "$ref": "#/components/schemas/Uuid"
+        event_id:
+          "$ref": "#/components/schemas/Uuid"
+        event_version:
+          type: integer
+          minimum: 1
+          maximum: 2147483647
+        kind:
+          type: string
+          enum: ["updated","cancelled"]
+        created_at:
+          "$ref": "#/components/schemas/DateTime"
+        read_at:
+          anyOf:
+            - "$ref": "#/components/schemas/DateTime"
+            - type: "null"
+        changes:
+          type: object
+          additionalProperties:
+            type: object
+            additionalProperties: false
+            required: ["before","after"]
+            properties:
+              before: {}
+              after: {}
+    NotificationPage:
+      type: object
+      additionalProperties: false
+      required: ["items","next_cursor"]
+      properties:
+        items:
+          type: array
+          items:
+            "$ref": "#/components/schemas/Notification"
+        next_cursor:
+          anyOf:
+            - type: string
+              minLength: 1
+              maxLength: 1024
+            - type: "null"
+    Participant:
+      type: object
+      additionalProperties: false
+      required: ["id","display_name"]
+      properties:
+        id:
+          "$ref": "#/components/schemas/Uuid"
+        display_name:
+          type: string
+          minLength: 1
+          maxLength: 120
+    ParticipantInput:
+      type: object
+      additionalProperties: false
+      required: ["display_name"]
+      properties:
+        display_name:
+          type: string
+          minLength: 1
+          maxLength: 120
+    Me:
+      type: object
+      additionalProperties: false
+      required: ["id","email","participant","organizer"]
+      properties:
+        id:
+          "$ref": "#/components/schemas/Uuid"
+        email:
+          type: string
+          format: email
+          maxLength: 254
+        participant:
+          anyOf:
+            - "$ref": "#/components/schemas/Participant"
+            - type: "null"
+        organizer:
+          anyOf:
+            - type: object
+              additionalProperties: false
+              required: ["id","public_name","verification_state","can_edit_drafts","can_publish"]
+              properties:
+                id:
+                  "$ref": "#/components/schemas/Uuid"
+                public_name:
+                  type: string
+                  minLength: 1
+                  maxLength: 200
+                verification_state:
+                  type: string
+                  enum: ["pending","verified","recheck_required","rejected"]
+                can_edit_drafts:
+                  type: boolean
+                can_publish:
+                  type: boolean
+            - type: "null"
+    EmailInput:
+      type: object
+      additionalProperties: false
+      required: ["email"]
+      properties:
+        email:
+          type: string
+          format: email
+          maxLength: 254
+    CodeInput:
+      type: object
+      additionalProperties: false
+      required: ["email","code"]
+      properties:
+        email:
+          type: string
+          format: email
+          maxLength: 254
+        code:
+          type: string
+          minLength: 8
+          maxLength: 8
+          pattern: "^[0-9]{8}$"
+    AuthGrant:
+      type: object
+      additionalProperties: false
+      required: ["grant","expires_at"]
+      properties:
+        grant:
+          type: string
+          minLength: 43
+          maxLength: 43
+          pattern: "^[A-Za-z0-9_-]{43}$"
+        expires_at:
+          "$ref": "#/components/schemas/DateTime"
+    CompleteAuthInput:
+      type: object
+      additionalProperties: false
+      required: ["grant","password"]
+      properties:
+        grant:
+          type: string
+          minLength: 43
+          maxLength: 43
+          pattern: "^[A-Za-z0-9_-]{43}$"
+        password:
+          type: string
+          minLength: 15
+          maxLength: 128
+          writeOnly: true
+    LoginInput:
+      type: object
+      additionalProperties: false
+      required: ["email","password","client"]
+      properties:
+        email:
+          type: string
+          format: email
+          maxLength: 254
+        password:
+          type: string
+          minLength: 1
+          maxLength: 128
+          writeOnly: true
+        client:
+          type: string
+          enum: ["web","capacitor"]
+    LoginResponse:
+      type: object
+      additionalProperties: false
+      required: ["account_id","expires_at"]
+      properties:
+        account_id:
+          "$ref": "#/components/schemas/Uuid"
+        expires_at:
+          "$ref": "#/components/schemas/DateTime"
+        session_token:
+          type: string
+          minLength: 43
+          maxLength: 43
+          pattern: "^[A-Za-z0-9_-]{43}$"
