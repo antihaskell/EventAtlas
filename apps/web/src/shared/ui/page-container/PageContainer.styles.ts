@@ -14,7 +14,6 @@ export const Page = styled.main<PageStyleProps>`
   min-width: 0;
   display: flex;
   flex-direction: column;
-  padding: ${({ $variant }) => ($variant === "narrow" ? "24px 16px" : "0 10px")};
 `;
 
 export const Content = styled.div<ContentStyleProps>`

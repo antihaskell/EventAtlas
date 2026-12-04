@@ -13,7 +13,7 @@ import { NotFoundPage } from "@/pages/not-found";
 export function AppRouter() {
   return (
     <Routes>
-      <Route element={<MainLayout />}>
+      <Route element={<MainLayout centered />}>
         <Route path={routes.explore} element={<ExplorePage />} />
         <Route path={routes.eventDetails} element={<EventDetailsPage />} />
         <Route path={routes.favorites} />

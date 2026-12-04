@@ -8,6 +8,8 @@ export const lightTheme = {
     border: "#eaf0f5",
     success: "#269b77",
     soft: "#eeecff",
+    textSurface: "#f5f7fb",
+    textGhosted: "#cecfd0",
   },
   radii: {
     control: "12px",

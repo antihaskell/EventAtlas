@@ -1,15 +1,32 @@
+import { useState } from "react";
 import {
   ScreenHeader,
   ScreenHeaderInner,
   MapContainer,
   LogoWrapper,
-  TextWrapper,
+  Title,
+  SmallText,
 } from "./ExplorePage.styles";
+
 import { EventsMap } from "@/widgets/events-map";
-import { Button, IconButton } from "@/shared/ui/button";
-import { EventCard, demoEvents } from "@/entities/event";
+
+import { demoEvents, EventCard } from "@/entities/event";
+
+import { IconButton } from "@/shared/ui/button";
+import { Tabs } from "@/shared/ui/tabs";
+import { Search } from "@/shared/ui/search-input";
+
+type ViewState = "map" | "list";
+type SearchState = string;
 
 export function ExplorePage() {
+  const [view, setView] = useState<ViewState>("map");
+  const [searchValue, setSearchValue] = useState<SearchState>("");
+
+  const handleSearchInput = (e: React.ChangeEvent<HTMLInputElement>) => {
+    setSearchValue(e.target.value);
+  };
+
   return (
     <>
       <ScreenHeader>
@@ -17,31 +34,27 @@ export function ExplorePage() {
           <LogoWrapper>
             <img src="/icons/Logo.svg" alt="" />
           </LogoWrapper>
-          <TextWrapper>EventAtlas</TextWrapper>
+          <div>
+            <Title>EventAtlas</Title>
+            <SmallText>Москва, Центр</SmallText>
+          </div>
           <IconButton aria-label="Уведомления" variant="primary" disabled>
             <img src="/icons/Notifications.svg" alt="" />
           </IconButton>
         </ScreenHeaderInner>
-        <p>Москва, Центр</p>
       </ScreenHeader>
 
-      <form role="search" aria-label="Поиск событий">
-        <label htmlFor="event-search">Поиск событий</label>
-        <input
+      <form style={{ width: "100%" }} role="search" aria-label="Поиск событий">
+        <Search
           id="event-search"
           name="query"
-          type="search"
-          placeholder="Название, место или категория"
+          placeholder="Поиск событий"
+          value={searchValue}
+          onChange={handleSearchInput}
         />
-        <Button type="submit" disabled>
-          Найти
-        </Button>
-        <Button type="reset" variant="ghost">
-          Очистить
-        </Button>
       </form>
 
-      <details>
+      {/* <details>
         <summary>Фильтры</summary>
         <form aria-label="Фильтры событий">
           <fieldset>
@@ -111,50 +124,42 @@ export function ExplorePage() {
             Применить
           </Button>
         </form>
-      </details>
+      </details> */}
 
-      <nav aria-label="Вид событий">
-        <a href="#event-map">Карта</a>
-        <a href="#event-list">Список</a>
-      </nav>
-
-      <section id="event-map">
-        <h2>Карта событий</h2>
-        <p>Найдено событий: {demoEvents.length}</p>
-        <MapContainer>
-          <EventsMap events={demoEvents} />
-        </MapContainer>
-        <section aria-label="Ближайшее событие">
-          {demoEvents[0] && (
-            <EventCard
-              event={demoEvents[0]}
-              actions={
-                <Button variant="ghost" disabled>
-                  В избранное
-                </Button>
-              }
-            />
-          )}
-        </section>
-      </section>
-
-      <section id="event-list">
-        <h2>Список событий</h2>
-        <ul>
-          {demoEvents.map((event) => (
-            <li key={event.id}>
-              <EventCard
-                event={event}
-                actions={
-                  <Button variant="ghost" disabled>
-                    В избранное
-                  </Button>
-                }
-              />
-            </li>
-          ))}
-        </ul>
-      </section>
+      <Tabs
+        tabs={[
+          {
+            id: "map",
+            name: "Карта",
+            content: (
+              <section id="event-map">
+                <h2>Карта событий</h2>
+                <MapContainer>
+                  <EventsMap events={demoEvents} />
+                </MapContainer>
+              </section>
+            ),
+          },
+          {
+            id: "list",
+            name: "Список",
+            content: (
+              <section id="event-list">
+                <h2>Список событий</h2>
+                <ul>
+                  {demoEvents.map((event) => (
+                    <li key={event.id}>
+                      <EventCard event={event} />
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            ),
+          },
+        ]}
+        activeID={view}
+        onChange={(id) => setView(id)}
+      />
     </>
   );
 }

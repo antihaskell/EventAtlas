@@ -30,6 +30,10 @@ export const LogoWrapper = styled.span`
   text-align: center;
 `;
 
-export const TextWrapper = styled.h1`
+export const Title = styled.h1`
   font-size: 18px;
 `;
+
+export const SmallText = styled.p`
+  font-size: 10px;
+`

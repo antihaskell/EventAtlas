@@ -16,10 +16,10 @@ const LayoutShell = styled.div`
 export function MainLayout({ centered = false }: LayoutProps) {
   return (
     <LayoutShell>
-      <PageContainer centered={centered}>
+      <PageContainer centered={centered} variant="narrow">
         <Outlet />
+        <Navigation />
       </PageContainer>
-      <Navigation />
     </LayoutShell>
   );
 }

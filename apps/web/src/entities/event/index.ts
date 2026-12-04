@@ -1,3 +1,4 @@
+export { EventPreview } from "./ui/event-preview/EventPreview";
 export { EventCard } from "./ui/event-card/EventCard";
 export type { EventCardProps } from "./ui/event-card/EventCard.types";
 export type { EventItem } from "./model/event.types";
