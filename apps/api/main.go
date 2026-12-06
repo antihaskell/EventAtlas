@@ -38,7 +38,27 @@ func main() {
 		log.Fatalf("Connect to PostgreSQL: %v", err)
 	}
 
+	demo := os.Getenv("EVENTATLAS_DEMO") == "1"
+	if len(os.Args) == 2 && os.Args[1] == "seed-demo" {
+		if !demo {
+			log.Fatal("seed-demo requires EVENTATLAS_DEMO=1")
+		}
+		if err := seedDemo(ctx, db, os.Getenv("EVENTATLAS_DEMO_PASSWORD")); err != nil {
+			log.Fatal(err)
+		}
+		log.Println("Demo accounts and reference data ready")
+		return
+	}
+	addr := os.Getenv("EVENTATLAS_LISTEN")
+	if addr == "" {
+		addr = "127.0.0.1:8080"
+	}
+	if demo && !demoListen(addr) {
+		log.Fatal("Demo mode requires a loopback listener")
+	}
+
 	mux := http.NewServeMux()
+	api{db: db, demo: demo}.routes(mux)
 	mux.HandleFunc("GET /api/v1/categories", func(w http.ResponseWriter, r *http.Request) {
 		ctx, cancel := context.WithTimeout(r.Context(), 3*time.Second)
 		defer cancel()
@@ -72,8 +92,9 @@ func main() {
 		}
 	})
 
-	log.Println("API listening on http://127.0.0.1:8080")
-	log.Fatal(http.ListenAndServe("127.0.0.1:8080", mux))
+	log.Printf("API listening on %s", addr)
+	server := &http.Server{Addr: addr, Handler: mux, ReadHeaderTimeout: 5 * time.Second}
+	log.Fatal(server.ListenAndServe())
 }
 
 func writeInternalError(w http.ResponseWriter) {
