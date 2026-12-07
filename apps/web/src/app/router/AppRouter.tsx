@@ -8,6 +8,7 @@ import { LoginPage } from "@/pages/login";
 import { RegisterPage } from "@/pages/register";
 import { ExplorePage } from "@/pages/explore";
 import { EventDetailsPage } from "@/pages/event-details";
+import { ProfilePage } from "@/pages/profile";
 import { NotFoundPage } from "@/pages/not-found";
 
 export function AppRouter() {
@@ -18,8 +19,8 @@ export function AppRouter() {
         <Route path={routes.eventDetails} element={<EventDetailsPage />} />
         <Route path={routes.favorites} />
         <Route path={routes.tickets} />
-        <Route path={routes.profile} />
         <Route path={routes.organizer} />
+        <Route path={routes.profile} element={<ProfilePage />} />
         <Route path={routes.notFound} element={<NotFoundPage />} />
       </Route>
 

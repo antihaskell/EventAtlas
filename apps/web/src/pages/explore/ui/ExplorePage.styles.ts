@@ -36,4 +36,20 @@ export const Title = styled.h1`
 
 export const SmallText = styled.p`
   font-size: 10px;
-`
+`;
+
+export const SearchRow = styled.div`
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  > form {
+    flex: 1;
+    min-width: 0;
+  }
+  > form input {
+    width: 100%;
+    height: 44px;
+    box-sizing: border-box;
+  }
+`;

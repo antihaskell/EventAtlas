@@ -7,6 +7,8 @@ export type EventItem = {
   timezone: string;
   venue: {
     name: string;
+    metro: string;
+    district: string;
     address: string;
     longitude: number;
     latitude: number;

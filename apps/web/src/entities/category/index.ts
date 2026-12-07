@@ -1,0 +1,1 @@
+export {type Category, getCategories} from "./api/get-categories"

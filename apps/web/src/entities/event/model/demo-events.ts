@@ -11,6 +11,8 @@ export const demoEvents: readonly EventItem[] = [
     timezone: "Europe/Moscow",
     venue: {
       name: "У главного входа в Манеж",
+      metro: "Охотный Ряд",
+      district: "Тверской",
       address: "Москва, Манежная площадь, 1",
       longitude: 37.613,
       latitude: 55.7536,
@@ -30,6 +32,8 @@ export const demoEvents: readonly EventItem[] = [
     timezone: "Europe/Moscow",
     venue: {
       name: "Камерная сцена на Моховой",
+      metro: "Библиотека имени Ленина",
+      district: "Арбат",
       address: "Москва, Моховая улица, 9",
       longitude: 37.61,
       latitude: 55.753,
@@ -49,6 +53,8 @@ export const demoEvents: readonly EventItem[] = [
     timezone: "Europe/Moscow",
     venue: {
       name: "Кофейная мастерская",
+      metro: "Площадь Революции",
+      district: "Тверской",
       address: "Москва, Никольская улица, 8",
       longitude: 37.6215,
       latitude: 55.7571,
@@ -68,6 +74,8 @@ export const demoEvents: readonly EventItem[] = [
     timezone: "Europe/Moscow",
     venue: {
       name: "Лекторий на Ильинке",
+      metro: "Площадь Революции",
+      district: "Тверской",
       address: "Москва, улица Ильинка, 4",
       longitude: 37.6257,
       latitude: 55.7541,
@@ -87,6 +95,8 @@ export const demoEvents: readonly EventItem[] = [
     timezone: "Europe/Moscow",
     venue: {
       name: "Старт у парящего моста",
+      metro: "Китай-город",
+      district: "Тверской",
       address: "Москва, парк Зарядье",
       longitude: 37.628,
       latitude: 55.7497,
@@ -106,6 +116,8 @@ export const demoEvents: readonly EventItem[] = [
     timezone: "Europe/Moscow",
     venue: {
       name: "Клуб «16 Тонн»",
+      metro: "Улица 1905 года",
+      district: "Пресненский",
       address: "Москва, ул. Пресненский Вал, 6с2",
       longitude: 37.498375,
       latitude: 55.810254,
