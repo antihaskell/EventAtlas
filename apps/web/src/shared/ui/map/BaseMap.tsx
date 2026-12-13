@@ -38,6 +38,7 @@ setWorkerUrl(workerUrl);
 export function BaseMap({
   variant = "positron",
   initialViewState,
+  onClick,
   children,
 }: BaseMapProps) {
   const mapRef = useRef<MapRef>(null);
@@ -70,6 +71,7 @@ export function BaseMap({
   return (
     <MapFrame>
       <Map
+        onClick={onClick}
         ref={mapRef}
         initialViewState={initialViewState}
         maxPitch={0}

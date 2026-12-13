@@ -1,17 +1,9 @@
 import { useRef, useState } from "react";
 import { Chip, Sheet, Trigger } from "./ExploreFilters.styles";
-import { demoEvents } from "@/entities/event";
+import type { EventItem } from "@/entities/event";
 import { defaultFilters, type Filters } from "./filters";
 
 const dates = ["Сегодня", "Завтра", "На этой неделе", "Выбрать даты"];
-const categoryOrder = [
-  "Музыка",
-  "Театр",
-  "Спорт",
-  "Технологии",
-  "Еда",
-  "Искусство",
-];
 const locations = {
   near: "Рядом со мной",
   metro: "По станции метро",
@@ -21,10 +13,12 @@ const locations = {
 export function ExploreFilters({
   value,
   categories,
+  events,
   onApply,
 }: {
   value: Filters;
   categories: string[];
+  events: EventItem[];
   onApply: (value: Filters) => void;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
@@ -137,86 +131,90 @@ export function ExploreFilters({
             <fieldset>
               <legend>Категории</legend>
               <section>
-                {categoryOrder
-                  .filter((c) => categories.includes(c))
-                  .map((c) => (
-                    <Chip
-                      className="category"
-                      key={c}
-                      type="button"
-                      aria-pressed={draft.categories.includes(c)}
-                      onClick={() =>
-                        setDraft({
-                          ...draft,
-                          categories: draft.categories.includes(c)
-                            ? draft.categories.filter((x) => x !== c)
-                            : [...draft.categories, c],
-                        })
-                      }
-                    >
-                      {c}
-                    </Chip>
-                  ))}
-              </section>
-            </fieldset>
-          </div>
-          <div className="group location">
-            <fieldset>
-              <legend>Локация</legend>
-              <section className="places">
-                {Object.entries(locations).map(([mode, label]) => (
+                {categories.map((c) => (
                   <Chip
-                    key={mode}
+                    className="category"
+                    key={c}
                     type="button"
-                    aria-pressed={draft.location === mode}
+                    aria-pressed={draft.categories.includes(c)}
                     onClick={() =>
-                      setDraft({ ...draft, location: mode, area: "" })
+                      setDraft({
+                        ...draft,
+                        categories: draft.categories.includes(c)
+                          ? draft.categories.filter((x) => x !== c)
+                          : [...draft.categories, c],
+                      })
                     }
                   >
-                    {label}
+                    {c}
                   </Chip>
                 ))}
               </section>
-              {draft.location !== "near" && (
-                <select
-                  className="extra"
-                  aria-label="Место поиска"
-                  value={draft.area}
-                  onChange={(e) => setDraft({ ...draft, area: e.target.value })}
-                >
-                  <option value="">Все</option>
-                  {[
-                    ...new Set(
-                      demoEvents.map((e) =>
-                        draft.location === "metro"
-                          ? e.venue.metro
-                          : e.venue.district
-                      )
-                    ),
-                  ].map((area) => (
-                    <option key={area}>{area}</option>
-                  ))}
-                </select>
-              )}
             </fieldset>
           </div>
-          <fieldset className="radius">
-            <legend>Радиус поиска</legend>
-            <input
-              aria-label="Радиус поиска"
-              aria-valuetext={(draft.radius || 20) + " км"}
-              type="range"
-              min="1"
-              max="20"
-              value={draft.radius || 20}
-              onChange={(e) => setDraft({ ...draft, radius: e.target.value })}
-            />
-            <div className="scale">
-              <span>1 км</span>
-              <span>{draft.radius || 5} км</span>
-              <span>20 км</span>
+          {events.some((e) => e.venue.metro || e.venue.district) && (
+            <div className="group location">
+              <fieldset>
+                <legend>Локация</legend>
+                <section className="places">
+                  {Object.entries(locations).map(([mode, label]) => (
+                    <Chip
+                      key={mode}
+                      type="button"
+                      aria-pressed={draft.location === mode}
+                      onClick={() =>
+                        setDraft({ ...draft, location: mode, area: "" })
+                      }
+                    >
+                      {label}
+                    </Chip>
+                  ))}
+                </section>
+                {draft.location !== "near" && (
+                  <select
+                    className="extra"
+                    aria-label="Место поиска"
+                    value={draft.area}
+                    onChange={(e) =>
+                      setDraft({ ...draft, area: e.target.value })
+                    }
+                  >
+                    <option value="">Все</option>
+                    {[
+                      ...new Set(
+                        events.map((e) =>
+                          draft.location === "metro"
+                            ? e.venue.metro
+                            : e.venue.district
+                        )
+                      ),
+                    ].map((area) => (
+                      <option key={area}>{area}</option>
+                    ))}
+                  </select>
+                )}
+              </fieldset>
             </div>
-          </fieldset>
+          )}
+          {events.some((e) => e.distanceKm != null) && (
+            <fieldset className="radius">
+              <legend>Радиус поиска</legend>
+              <input
+                aria-label="Радиус поиска"
+                aria-valuetext={(draft.radius || 20) + " км"}
+                type="range"
+                min="1"
+                max="20"
+                value={draft.radius || 20}
+                onChange={(e) => setDraft({ ...draft, radius: e.target.value })}
+              />
+              <div className="scale">
+                <span>1 км</span>
+                <span>{draft.radius || 5} км</span>
+                <span>20 км</span>
+              </div>
+            </fieldset>
+          )}
           <footer>
             <Chip type="button" onClick={() => setDraft(defaultFilters)}>
               Сбросить

@@ -7,15 +7,20 @@ export type EventItem = {
   timezone: string;
   venue: {
     name: string;
-    metro: string;
-    district: string;
+    metro?: string;
+    district?: string;
     address: string;
     longitude: number;
     latitude: number;
   };
   amountMinor: number;
   currency: string;
-  rating: number;
-  distanceKm: number;
+  participation?: {
+    mode: string;
+    registration_state?: "open" | "full" | "not_open" | "closed";
+  };
+  description?: string;
+  rating?: number;
+  distanceKm: number | null;
   markerIconUrl: string;
 };

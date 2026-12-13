@@ -42,17 +42,20 @@ export function matchesFilters(
     ((filters.from && day < filters.from) || (filters.to && day > filters.to))
   )
     return false;
-  return (
-    (!filters.area ||
-      (filters.location === "metro"
-        ? event.venue.metro
-        : event.venue.district) === filters.area) &&
-    (!filters.categories.length ||
-      filters.categories.includes(event.category)) &&
-    (!filters.radius || event.distanceKm <= Number(filters.radius)) &&
-    (filters.price !== "Бесплатно" || price === 0) &&
-    (filters.price !== "Платные" || price > 0) &&
-    (!filters.min || price >= Number(filters.min)) &&
-    (!filters.max || price <= Number(filters.max))
-  );
+  const area =
+    filters.location === "metro" ? event.venue.metro : event.venue.district;
+  if (filters.area && area !== filters.area) return false;
+  if (filters.categories.length && !filters.categories.includes(event.category))
+    return false;
+  if (
+    filters.radius &&
+    event.distanceKm != null &&
+    event.distanceKm > Number(filters.radius)
+  )
+    return false;
+  if (filters.price === "Бесплатно" && price !== 0) return false;
+  if (filters.price === "Платные" && price <= 0) return false;
+  if (filters.min && !(price >= Number(filters.min))) return false;
+  if (filters.max && !(price <= Number(filters.max))) return false;
+  return true;
 }

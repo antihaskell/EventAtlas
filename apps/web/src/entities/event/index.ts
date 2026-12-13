@@ -5,7 +5,7 @@ export type { EventCardProps } from "./ui/event-card/EventCard.types";
 
 // model
 export type { EventItem } from "./model/event.types";
-export { demoEvents } from "./model/demo-events";
+
 export {
   formatEventDate,
   formatEventTime,
@@ -13,4 +13,4 @@ export {
 } from "./lib/format-event";
 
 // api
-export { getEvents } from "./api/get-event"
+export { getEvents, getEvent } from "./api/get-event";

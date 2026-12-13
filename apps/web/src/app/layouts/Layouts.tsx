@@ -1,43 +1,51 @@
-import { Outlet } from "react-router-dom";
-import { Navigation } from "@/widgets/navigation";
+import { useLayoutEffect, useRef } from "react";
+import { Outlet, useLocation } from "react-router-dom";
 import styled from "styled-components";
 import { PageContainer } from "@/shared/ui/page-container";
+import { Navigation } from "@/widgets/navigation";
+import { AuthShell } from "./Layouts.styles";
 
-type LayoutProps = {
-  centered?: boolean;
-};
-
-const LayoutShell = styled.div`
-  min-height: 100svh;
-  display: flex;
-  flex-direction: column;
+const MainShell = styled.div`
+  width: 100%;
+  max-width: ${({ theme }) => theme.sizes.appWidth};
+  margin-inline: auto;
+  height: 100svh;
+  height: 100dvh;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
 `;
 
-export function MainLayout({ centered = false }: LayoutProps) {
+const MainContent = styled.main`
+  min-width: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+
+  > * { flex-shrink: 0; }
+`;
+
+export function MainLayout() {
+  const { pathname } = useLocation();
+  const content = useRef<HTMLElement>(null);
+
+  useLayoutEffect(() => {
+    content.current?.scrollTo(0, 0);
+  }, [pathname]);
+
   return (
-    <LayoutShell>
-      <PageContainer centered={centered} variant="narrow">
-        <Outlet />
-        <Navigation />
-      </PageContainer>
-    </LayoutShell>
+    <MainShell>
+      <MainContent ref={content}><Outlet /></MainContent>
+      <Navigation />
+    </MainShell>
   );
 }
 
-export function AuthLayout({ centered = false }: LayoutProps) {
+export function AuthLayout({ centered = false }: { centered?: boolean }) {
   return (
-    <LayoutShell>
+    <AuthShell>
       <PageContainer centered={centered} variant="narrow">
         <Outlet />
       </PageContainer>
-    </LayoutShell>
-  );
-}
-
-export function SplashLayout() {
-  return (
-    <>
-      <Outlet />
-    </>
+    </AuthShell>
   );
 }

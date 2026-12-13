@@ -1,3 +1,4 @@
+import type { MapProps } from "react-map-gl/maplibre";
 import type { ReactNode } from "react";
 
 export type MapVariant = "positron" | "bright" | "liberty" | "dark" | "fiord";
@@ -10,5 +11,6 @@ export type BaseMapProps = {
     zoom: number;
     pitch?: number;
   };
+  onClick?: MapProps["onClick"];
   children?: ReactNode;
 };

@@ -1,13 +1,14 @@
-import { routes } from "@/shared/routes";
-import { Actions } from "./LoginPage.styles";
+import { routes, eventDetailsPath } from "@/shared/routes";
+import { Actions, AuthForm } from "./LoginPage.styles";
 import { Button, ButtonLink } from "@/shared/ui/button";
 
 import { useAuth } from "@/entities/session";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useLocation } from "react-router-dom";
 import { useState } from "react";
 
 export function LoginPage() {
   const { login, isLoading } = useAuth();
+  const { state } = useLocation();
   const navigate = useNavigate();
   const [error, setError] = useState("");
   const [pending, setPending] = useState(false);
@@ -22,8 +23,16 @@ export function LoginPage() {
     setError("");
     setPending(true);
     try {
-      await login({ email: email.trim(), password });
-      navigate(routes.explore, { replace: true });
+      const user = await login({ email: email.trim(), password });
+      let nextRoute: string = routes.explore;
+      if (user.organizer) {
+        nextRoute = routes.organizerEvents;
+      } else if (typeof state?.eventId === "string") {
+        nextRoute = eventDetailsPath(state.eventId);
+      } else if (state?.tickets) {
+        nextRoute = routes.tickets;
+      }
+      navigate(nextRoute, { replace: true });
     } catch {
       setError("Не удалось войти. Проверьте данные и соединение.");
     } finally {
@@ -37,14 +46,13 @@ export function LoginPage() {
         <ButtonLink to={routes.welcome} variant="ghost">
           Назад
         </ButtonLink>
-        <h1>Вход в аккаунт</h1>
-        <p>Выберите удобный способ</p>
+        <h1>С возвращением!</h1>
+        <p>Введите данные для входа в аккаунт</p>
       </header>
       <Actions>
-        <form method="post" onSubmit={handleSubmit}>
+        <AuthForm method="post" onSubmit={handleSubmit}>
           <label htmlFor="email">
-            Введите почту
-            <br />
+            <p>Email</p>
             <input
               name="email"
               id="email"
@@ -52,11 +60,15 @@ export function LoginPage() {
               placeholder="example@site.com"
             />
           </label>
-          <br />
           <label htmlFor="password">
-            Введите пароль
-            <br />
-            <input type="password" name="password" id="password" />
+            <p>Пароль</p>
+            <input
+              placeholder="Введите пароль"
+              autoComplete="current-password"
+              type="password"
+              name="password"
+              id="password"
+            />
           </label>
 
           {error && <p role="alert">{error}</p>}
@@ -68,7 +80,7 @@ export function LoginPage() {
           >
             Войти
           </Button>
-        </form>
+        </AuthForm>
         {/* <Button
           variant="secondary"
           fullWidth
@@ -85,7 +97,7 @@ export function LoginPage() {
         >
           Продолжить с Яндекс
         </Button> */}
-        <span>Или</span>
+        <span>Нет аккаунта?</span>
         <ButtonLink to={routes.register} fullWidth>
           Зарегистрироваться
         </ButtonLink>

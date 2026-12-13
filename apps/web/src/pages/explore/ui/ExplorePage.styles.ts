@@ -16,7 +16,8 @@ export const ScreenHeaderInner = styled.div`
 `;
 
 export const MapContainer = styled.div`
-  height: 450px;
+  position: absolute;
+  inset: 0;
   width: 100%;
 `;
 
@@ -51,5 +52,40 @@ export const SearchRow = styled.div`
     width: 100%;
     height: 44px;
     box-sizing: border-box;
+  }
+`;
+
+export const ExploreScreen = styled.div`
+  background: white;
+  & header h1,
+  & header p {
+    margin: 0;
+  }
+  & > header {
+    padding: 8px 14px;
+  }
+  & > header + div {
+    box-sizing: border-box;
+    padding: 5px 12px 8px;
+  }
+  & #event-list {
+    display: grid;
+    gap: 12px;
+    padding: 12px;
+    background: #f5f7fb;
+  }
+  display: flex;
+  flex-direction: column;
+  flex: 1 0 auto;
+  & > :last-child,
+  & [role="tabpanel"] {
+    display: flex;
+    flex-direction: column;
+    flex: 1 0 auto;
+  }
+  & #event-map {
+    position: relative;
+    min-height: 240px;
+    flex: 1;
   }
 `;

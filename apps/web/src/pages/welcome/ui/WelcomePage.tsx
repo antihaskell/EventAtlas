@@ -19,10 +19,10 @@ export function WelcomePage() {
       </header>
 
       <Actions>
-        <ButtonLink to={routes.register} variant="secondary" fullWidth>
+        <ButtonLink to={routes.register} variant="primary" fullWidth>
           Создать аккаунт
         </ButtonLink>
-        <ButtonLink to={routes.login} fullWidth>
+        <ButtonLink to={routes.login} variant="secondary" fullWidth>
           Войти
         </ButtonLink>
         <ButtonLink to={routes.explore} variant="ghost" fullWidth>

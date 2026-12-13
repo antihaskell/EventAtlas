@@ -19,7 +19,7 @@ type AuthContextValue = {
   user: CurrentUser | null;
   isLoading: boolean;
   error: string | null;
-  login: (input: LoginInput) => Promise<void>;
+  login: (input: LoginInput) => Promise<CurrentUser>;
   logout: () => Promise<void>;
 };
 

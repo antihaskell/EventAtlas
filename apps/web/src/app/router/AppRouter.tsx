@@ -1,6 +1,8 @@
+import { FavoritesPage } from "@/pages/favorites";
+import { TicketsPage } from "@/pages/tickets";
 import { routes } from "@/shared/routes";
 import { Routes, Route } from "react-router-dom";
-import { AuthLayout, MainLayout, SplashLayout } from "../layouts";
+import { AuthLayout, MainLayout } from "../layouts";
 import { SplashPage } from "@/pages/splash";
 import { OnboardingPage } from "@/pages/onboarding";
 import { WelcomePage } from "@/pages/welcome";
@@ -8,18 +10,20 @@ import { LoginPage } from "@/pages/login";
 import { RegisterPage } from "@/pages/register";
 import { ExplorePage } from "@/pages/explore";
 import { EventDetailsPage } from "@/pages/event-details";
+import { OrganizerPage } from "@/pages/organizer";
 import { ProfilePage } from "@/pages/profile";
 import { NotFoundPage } from "@/pages/not-found";
 
 export function AppRouter() {
   return (
     <Routes>
-      <Route element={<MainLayout centered />}>
+      <Route element={<MainLayout />}>
+        <Route path={routes.organizer + "/*"} element={<OrganizerPage />} />
         <Route path={routes.explore} element={<ExplorePage />} />
         <Route path={routes.eventDetails} element={<EventDetailsPage />} />
-        <Route path={routes.favorites} />
-        <Route path={routes.tickets} />
-        <Route path={routes.organizer} />
+        <Route path={routes.favorites} element={<FavoritesPage />} />
+        <Route path={routes.tickets} element={<TicketsPage />} />
+
         <Route path={routes.profile} element={<ProfilePage />} />
         <Route path={routes.notFound} element={<NotFoundPage />} />
       </Route>
@@ -42,8 +46,7 @@ export function AppRouter() {
         <Route path={routes.register} element={<RegisterPage />} />
       </Route>
 
-      <Route element={<SplashLayout />}>
-        <Route
+      <Route
           index
           element={
             <SplashPage
@@ -52,8 +55,7 @@ export function AppRouter() {
               version="0.0.1"
             />
           }
-        />
-      </Route>
+      />
     </Routes>
   );
 }

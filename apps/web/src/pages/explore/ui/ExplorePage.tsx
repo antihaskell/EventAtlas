@@ -1,3 +1,5 @@
+import { ExploreScreen } from "./ExplorePage.styles";
+import { useQuery } from "@tanstack/react-query";
 import { ExploreFilters } from "./ExploreFilters";
 import { defaultFilters, matchesFilters } from "./filters";
 import { useState } from "react";
@@ -13,7 +15,7 @@ import {
 
 import { EventsMap } from "@/widgets/events-map";
 
-import { EventCard, demoEvents } from "@/entities/event";
+import { EventCard, getEvents } from "@/entities/event";
 
 import { IconButton } from "@/shared/ui/button";
 import { Tabs } from "@/shared/ui/tabs";
@@ -28,7 +30,12 @@ export function ExplorePage() {
 
   const [filters, setFilters] = useState(defaultFilters);
   const query = searchValue.trim().toLocaleLowerCase();
-  const events = demoEvents.filter(
+  const catalog = useQuery({
+    queryKey: ["public-events"],
+    queryFn: ({ signal }) => getEvents(signal),
+  });
+  const allEvents = catalog.data ?? [];
+  const events = allEvents.filter(
     (event) =>
       matchesFilters(event, filters) &&
       [event.title, event.category, event.venue.name].some((text) =>
@@ -40,7 +47,7 @@ export function ExplorePage() {
   };
 
   return (
-    <>
+    <ExploreScreen>
       <ScreenHeader>
         <ScreenHeaderInner>
           <LogoWrapper>
@@ -59,7 +66,6 @@ export function ExplorePage() {
       <SearchRow>
         <form
           onSubmit={(e) => e.preventDefault()}
-          style={{ width: "100%" }}
           role="search"
           aria-label="Поиск событий"
         >
@@ -73,20 +79,29 @@ export function ExplorePage() {
         </form>
 
         <ExploreFilters
-          categories={[...new Set(demoEvents.map((e) => e.category))]}
+          events={allEvents}
+          categories={[...new Set(allEvents.map((e) => e.category))]}
           value={filters}
           onApply={setFilters}
         />
       </SearchRow>
-      {events.length === 0 && <p role="status">Событий не найдено</p>}
+      {catalog.isPending && <p role="status">Загружаем события…</p>}
+      {catalog.isError && (
+        <p role="alert">
+          Не удалось загрузить события.{" "}
+          <button onClick={() => catalog.refetch()}>Повторить</button>
+        </p>
+      )}
+      {catalog.isSuccess && events.length === 0 && (
+        <p role="status">Событий не найдено</p>
+      )}
       <Tabs
         tabs={[
           {
             id: "map",
             name: "Карта",
             content: (
-              <section id="event-map">
-                <h2>Карта событий</h2>
+              <section id="event-map" aria-label="Карта событий">
                 <MapContainer>
                   <EventsMap events={events} />
                 </MapContainer>
@@ -97,8 +112,7 @@ export function ExplorePage() {
             id: "list",
             name: "Список",
             content: (
-              <section id="event-list">
-                <h2>Список событий</h2>
+              <section id="event-list" aria-label="Список событий">
                 {events.map((event) => (
                   <EventCard key={event.id} event={event} />
                 ))}
@@ -109,6 +123,6 @@ export function ExplorePage() {
         activeID={view}
         onChange={(id) => setView(id)}
       />
-    </>
+    </ExploreScreen>
   );
 }

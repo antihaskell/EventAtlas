@@ -45,7 +45,9 @@ export function EventPreview({ event }: { event: EventItem }) {
         {formatEventTime(event.startsAt, event.timezone)}
       </time>
       <span>
-        {event.venue.name}, {event.distanceKm.toLocaleString("ru-RU")} км
+        {event.venue.name}
+        {event.distanceKm != null &&
+          `, ${event.distanceKm.toLocaleString("ru-RU")} км`}
       </span>
     </Preview>
   );

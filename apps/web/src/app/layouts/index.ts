@@ -1,1 +1,1 @@
-export { AuthLayout, MainLayout, SplashLayout } from "./Layouts";
+export { AuthLayout, MainLayout } from "./Layouts";

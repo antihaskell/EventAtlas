@@ -1,6 +1,6 @@
 import { AppProviders } from "./providers/AppProviders";
 import { AppRouter } from "./router/AppRouter";
-import "./styles/index.css";
+import "modern-normalize/modern-normalize.css";
 
 export function App() {
   return (

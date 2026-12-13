@@ -11,7 +11,7 @@ export const SplashWrapper = styled.div`
 
   margin: 0;
 
-  background-color: ${({ theme }) => theme.colors.primary};
+  background: radial-gradient(circle at 20% 14%, #ffffff26, transparent 40%), linear-gradient(145deg, #4d44f5, #6648f6 55%, #8b23ff);
 
   text-align: center;
   color: ${({ theme }) => theme.colors.surface};

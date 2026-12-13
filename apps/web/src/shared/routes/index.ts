@@ -9,6 +9,7 @@ export const routes = {
   favorites: "/favorites",
   tickets: "/tickets",
   profile: "/profile",
+  organizerEvents: "/organizer/events",
   organizer: "/organizer",
   notFound: "*"
 } as const;
