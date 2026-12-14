@@ -41,7 +41,7 @@ function toEvent(row: ApiEvent, categories: Map<string, string>): EventItem {
     distanceKm: row.distance_m == null ? null : row.distance_m / 1000,
     participation: row.participation,
     description: row.description,
-    markerIconUrl: "/icons/logo_inverted.svg",
+    markerIconUrl: "/icons/marker-lecture.svg",
   };
 }
 async function categoryNames(signal?: AbortSignal) {
